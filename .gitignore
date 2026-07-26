@@ -4,8 +4,12 @@ __pycache__/
 
 # Virtualenvs — the app expects one at ~/m500venv, created per-machine
 venv/
-archive/unused-venv/
+.venv/
 
 # Editor / OS noise
 *.swp
 .DS_Store
+
+# Generated per-machine by the app (contain local paths)
+m500-startup.sh
+m500-backlight.desktop

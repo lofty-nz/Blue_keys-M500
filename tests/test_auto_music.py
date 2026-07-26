@@ -16,12 +16,13 @@ import tkinter as tk
 
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+import m500core as C
 import m500gui as M
 
 # Never touch the user's real settings file.
-M.CONFIG_FILE = os.path.join(tempfile.gettempdir(), "m500_test_auto_settings.json")
+C.CONFIG_FILE = os.path.join(tempfile.gettempdir(), "m500_test_auto_settings.json")
 try:
-    os.remove(M.CONFIG_FILE)
+    os.remove(C.CONFIG_FILE)
 except OSError:
     pass
 
@@ -103,7 +104,7 @@ def test_logic():
     # A saved config must not inherit the temporary switch.
     app.save_settings()
     import json
-    with open(M.CONFIG_FILE) as f:
+    with open(C.CONFIG_FILE) as f:
         saved = json.load(f)
     check("settings save the user's effect, not the auto one",
           saved.get("effect") == "pulse", str(saved.get("effect")))
@@ -134,7 +135,7 @@ def test_logic():
     # Tray options persist.
     if M.TRAY_OK:
         app.start_tray_var.set(True); app.on_start_tray_toggle()
-        with open(M.CONFIG_FILE) as f:
+        with open(C.CONFIG_FILE) as f:
             saved = json.load(f)
         check("start-minimized persists", saved.get("start_tray") is True)
         check("start-minimized implies close-to-tray", saved.get("tray") is True)
@@ -175,7 +176,7 @@ def test_live():
                           f"sink_name={NULL_SINK}",
                           f"sink_properties=device.description={NULL_SINK}"],
                          capture_output=True, text=True).stdout.strip()
-    M.default_monitor = lambda: NULL_SINK + ".monitor"
+    C.default_monitor = lambda: NULL_SINK + ".monitor"
     root = tk.Tk(); root.withdraw()
     app = M.App(root, RecDev())
     pump(root, 0.2)
@@ -217,7 +218,7 @@ def main():
     print("=== live capture ===")
     test_live()
     try:
-        os.remove(M.CONFIG_FILE)
+        os.remove(C.CONFIG_FILE)
     except OSError:
         pass
     if FAILED:

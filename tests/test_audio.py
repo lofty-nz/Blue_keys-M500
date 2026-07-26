@@ -2,7 +2,7 @@
 """Automated tests for the desktop-audio effect (v2).
 
 Run with the venv python (needs the 'hid' module the app imports):
-    ~/m500venv/bin/python test_audio.py
+    ~/m500venv/bin/python tests/test_audio.py
 
 Covers, without needing anyone to watch the keyboard:
   * DSP: rms_level() on known buffers, envelope_step() attack/decay.
@@ -24,7 +24,7 @@ import wave
 
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
-import m500gui as M
+import m500core as M
 
 FAILED = []
 

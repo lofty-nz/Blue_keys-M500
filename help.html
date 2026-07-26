@@ -95,10 +95,11 @@
   <p>The Apex M500 has a single-zone <b>blue</b> backlight. SteelSeries' own software is
   Windows-only, so this is a small native Linux controller for it. It talks to the keyboard
   directly over USB HID — no daemon, no root needed once set up.</p>
-  <p>Two ways to drive it:</p>
+  <p>Two ways to drive it, one engine underneath:</p>
   <ul>
-    <li><b>GUI</b> — <code>m500gui.py</code>, a Tk window with live sliders, effects, reactive typing and learn-your-keys binding.</li>
+    <li><b>GUI</b> — <code>m500gui.py</code>, a tabbed Tk window with live sliders, waveform previews, sound modes, reactive typing and learn-your-keys binding.</li>
     <li><b>CLI</b> — <code>m500ctl.py</code>, the same effects for scripts, headless startup, or a fixed always-on look.</li>
+    <li><b>Engine</b> — <code>m500core.py</code>, shared by both: the HID protocol, the effect waveforms, the animation loop, the key reader and the audio capture. Nothing can drift between the two front ends because there's only one implementation.</li>
   </ul>
   <p class="muted">Protocol based on the myryk OpenRGB <code>apexM500</code> branch.
   Device <code>1038:1607</code>, vendor interface (usage page <code>0xFFC0</code>). Animated
@@ -134,23 +135,31 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hi
 
 <section id="gui">
   <h2><span class="n">2</span> Using the GUI</h2>
+  <p>The window is four tabs over a button bar and a status line. The status line always
+  shows the live state — <code>effect=… brightness=… min=… speed=… [/dev/hidrawN]</code> —
+  and the buttons (<b>Restore</b>, <b>Save to keyboard</b>, <b>Help / About</b>,
+  <b>Minimize to tray</b>, <b>Quit</b>) stay visible whichever tab you're on.</p>
+  <table>
+    <tr><th>Tab</th><th>What's on it</th></tr>
+    <tr><td><b>Lighting</b></td><td>The effect list with a <b>waveform strip</b> per effect, and the sliders that shape them: Brightness, Minimum, Speed / fade, plus the Reactive peak and fade.</td></tr>
+    <tr><td><b>Sound</b></td><td>Everything for the <a href="#effects">audio effect</a> — gain, smoothing, high/low-pass, live level meter — and <a href="#auto">auto music mode</a>.</td></tr>
+    <tr><td><b>Keyboard</b></td><td><a href="#learn">Learn</a> a key or chord for six actions, and the keystroke monitor that shows exactly what your keyboard reports.</td></tr>
+    <tr><td><b>Startup &amp; tray</b></td><td><a href="#save">Run at login</a> and the <a href="#tray">system-tray</a> options, each with a note on what it actually does.</td></tr>
+  </table>
   <table>
     <tr><th>Control</th><th>What it does</th></tr>
-    <tr><td><b>Effect list</b></td><td>Pick one animation (radio button). The <kbd>✓</kbd> beside each row layers keystroke boost on top — see <a href="#reactive">Reactive &amp; overlay</a>.</td></tr>
+    <tr><td><b>Effect list</b></td><td>Pick one animation (radio button). The <kbd>✓</kbd> beside each row layers keystroke boost on top — see <a href="#reactive">Reactive &amp; overlay</a>. Click the header to collapse the list.</td></tr>
+    <tr><td><b>Waveform strip</b></td><td>Beside every effect: its brightness (up) over the next <b>2&nbsp;seconds</b> (across), drawn from the same generator that drives the LED. It redraws as you move Brightness, Minimum, Speed and Fade, so you can compare patterns without cycling through them. The dashed line is the Minimum floor; the selected effect's strip is highlighted.</td></tr>
     <tr><td><b>Brightness</b></td><td>Base level 0–100. For animated effects this is the peak; the effect scales down from here.</td></tr>
-    <tr><td><b>Speed / fade</b></td><td>1 (slow) → 100 (fast) for animated effects. Reactive and audio have their own fade/smoothing controls.</td></tr>
     <tr><td><b>Minimum (floor)</b></td><td>The light never dips below this, so effects that fade to dark keep a base glow.</td></tr>
+    <tr><td><b>Speed / fade</b></td><td>1 (slow) → 100 (fast) for animated effects. Reactive and audio have their own fade/smoothing controls.</td></tr>
     <tr><td><b>Restore (steady 100)</b></td><td>Instant reset — solid blue at full brightness.</td></tr>
     <tr><td><b>Save to keyboard</b></td><td>Writes the current look to the board's NVRAM so it survives unplugging / reboot. See <a href="#save">Save</a>.</td></tr>
-    <tr><td><b>Waveform strip</b></td><td>Beside every effect: its brightness (up) over the next <b>2&nbsp;seconds</b> (across), drawn from the same generator that drives the LED. It redraws as you move Brightness, Minimum, Speed and Fade, so you can compare patterns without cycling through them. The dashed line is the Minimum floor; the selected effect's strip is highlighted.</td></tr>
-    <tr><td><b>Auto music mode</b></td><td>Switch to the audio effect on its own whenever sound is playing — see <a href="#auto">Auto music mode</a>.</td></tr>
-    <tr><td><b>Minimize to tray</b> (button)</td><td>Hides the window to the system tray immediately; the tray icon's <i>Show</i> brings it back. Effects keep running while hidden.</td></tr>
-    <tr><td><b>Start minimized in tray</b></td><td>Next launch (and at login) the app starts hidden in the tray — see <a href="#tray">Tray</a>.</td></tr>
-    <tr><td><b>Generate startup script</b> / <b>Install run-at-login</b></td><td>Set the controller to launch automatically — see <a href="#save">Save &amp; startup</a>.</td></tr>
-    <tr><td><b>Help / About</b></td><td>Version, paths, and a one-line memo for every file in the project folder; also opens this manual.</td></tr>
+    <tr><td><b>Help / About</b></td><td>Version, live paths, and a one-line memo for every file in the project folder; also opens this manual.</td></tr>
   </table>
-  <p class="muted">The status bar at the bottom always shows the live state:
-  <code>effect=… base-brightness=… speed=… [/dev/hidrawN]</code>.</p>
+  <p class="muted">Settings (effect, every slider, key bindings, tray and auto-music options)
+  are saved to <code>~/.config/m500-backlight/settings.json</code> when you quit and restored
+  next launch. Delete that file to start clean.</p>
 </section>
 
 <section id="effects">
@@ -273,52 +282,52 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hi
 
 <section id="cli">
   <h2><span class="n">9</span> Command-line reference (<code>m500ctl.py</code>)</h2>
+  <p>The CLI runs the <i>same</i> engine as the GUI (<code>m500core.py</code>), so every effect,
+  the 1–100 speed scale and the brightness floor behave identically — it's just the no-window
+  way in, for scripts, login items and terminals.</p>
   <table>
     <tr><th>Flag</th><th>Meaning</th></tr>
-    <tr><td><code>--effect NAME</code></td><td>One of the effects above (except morse — use <code>--morse</code>).</td></tr>
-    <tr><td><code>--brightness 0-100</code></td><td>Solid at a fixed level.</td></tr>
-    <tr><td><code>--speed 1-10</code></td><td>Effect / fade rate (default 3).</td></tr>
+    <tr><td><code>--effect NAME</code></td><td>Any effect the GUI has, including <code>audio</code> and <code>reactive</code>. Runs until <kbd>Ctrl</kbd>+<kbd>C</kbd>.</td></tr>
+    <tr><td><code>--brightness 0-100</code></td><td>Peak brightness (default 100). On its own it means a solid level: set and exit.</td></tr>
+    <tr><td><code>--floor 0-100</code></td><td>Minimum the light never dips below.</td></tr>
+    <tr><td><code>--speed 1-100</code></td><td>Animation speed, 1 slow … 100 fast (default 25).</td></tr>
+    <tr><td><code>--fade 1-100</code></td><td>Reactive / overlay fade-out speed (default 25).</td></tr>
+    <tr><td><code>--gain 1-40</code></td><td>Audio mode: how hard quiet sound drives the light (default 8).</td></tr>
+    <tr><td><code>--keystroke-max</code></td><td>Overlay: every keypress also flares the running effect to its peak.</td></tr>
     <tr><td><code>--morse "TEXT"</code></td><td>Blink text in Morse, looping.</td></tr>
     <tr><td><code>--watch</code></td><td>Live control: hold the modifier + arrows.</td></tr>
     <tr><td><code>--mod KEY</code></td><td>Modifier for <code>--watch</code>: <code>rctrl</code> (default), <code>ralt</code>, <code>scrolllock</code>, <code>menu</code>, <code>capslock</code>.</td></tr>
-    <tr><td><code>--restore</code></td><td>Steady blue @ 100.</td></tr>
-    <tr><td><code>--save</code></td><td>Persist the current setting to NVRAM.</td></tr>
-    <tr><td><code>--list</code></td><td>List detected devices and exit.</td></tr>
+    <tr><td><code>--restore</code></td><td>Steady blue @ 100, then exit.</td></tr>
+    <tr><td><code>--save</code></td><td>Commit a static look to NVRAM (ignored — with a note — for animations, which the board can't hold).</td></tr>
+    <tr><td><code>--list</code> / <code>--about</code> / <code>--version</code></td><td>Effect table with HW/SW tags; the per-file memo; the version.</td></tr>
   </table>
-<pre><code>m500ctl.py --effect pulse
-m500ctl.py --effect strobe --speed 5
-m500ctl.py --effect breathe --speed 2        # hardware breathe, zero CPU
-m500ctl.py --brightness 70                   # solid at 70
+<pre><code>m500ctl.py --effect pulse                    # animate until Ctrl-C
+m500ctl.py --effect ramp --speed 70 --floor 15
+m500ctl.py --brightness 70                   # solid at 70, sets and exits
+m500ctl.py --effect audio --gain 12          # backlight follows desktop sound
+m500ctl.py --effect reactive --fade 60       # flares as you type
 m500ctl.py --morse "HELLO WORLD"
-m500ctl.py --watch --mod scrolllock          # live RCtrl-style control
+m500ctl.py --watch --mod scrolllock          # live control from the keyboard
 m500ctl.py --brightness 100 --save           # persist to the board</code></pre>
-  <p class="muted">With <code>--watch</code>: modifier + <kbd>←</kbd>/<kbd>→</kbd> change effect, + <kbd>↑</kbd>/<kbd>↓</kbd> change speed. <kbd>Ctrl</kbd>+<kbd>C</kbd> always restores steady @ 100 and exits cleanly.</p>
+  <p class="muted">With <code>--watch</code>: modifier + <kbd>←</kbd>/<kbd>→</kbd> change effect,
+  + <kbd>↑</kbd>/<kbd>↓</kbd> change speed. <kbd>Ctrl</kbd>+<kbd>C</kbd> always restores steady
+  @ 100 and exits cleanly. Audio and reactive modes need <code>parec</code> and
+  <code>/dev/input</code> access respectively, same as the GUI.</p>
 </section>
 
 <section id="files">
   <h2><span class="n">10</span> Files &amp; About</h2>
-  <p>Apex M500 Backlight Controller <b>v2.1</b>. The same list is in the app under
-  <b>Help / About</b> (with your live paths), so you can check what a file is without leaving
-  the window.</p>
+  <p>Apex M500 Backlight Controller <b>v2.2</b>. The same list is in the app under
+  <b>Help / About</b> (with your live paths) and from <code>m500ctl.py --about</code>, so you can
+  check what a file is without leaving what you're doing.</p>
   <table>
     <tr><th>File</th><th>What it does</th></tr>
-    <tr><td><code>m500gui.py</code></td><td>THE APP. Tk GUI + HID writer + animation engine + audio capture + evdev key reader. Everything the window does lives here; run it via run-gui.sh.</td></tr>
-    <tr><td><code>m500ctl.py</code></td><td>Headless command-line version: set one effect/brightness/speed and exit (or run an effect in a terminal). Useful for scripts, autostart without a window.</td></tr>
-    <tr><td><code>run-gui.sh</code></td><td>Launcher. Picks the ~/m500venv python and re-runs under the &#x27;input&#x27; group so /dev/input is readable (Learn + reactive). This is what you double-click.</td></tr>
-    <tr><td><code>help.html</code></td><td>The full manual — every control, effect, permission fix and troubleshooting step. Opened by the &#x27;Open full manual&#x27; button in Help/About.</td></tr>
-    <tr><td><code>FORK_NOTES.md</code></td><td>Version history / fork notes: what v1 was, what each version added, and how to run an older build for comparison.</td></tr>
-    <tr><td><code>m500-startup.sh</code></td><td>Auto-generated by the &#x27;Generate startup script&#x27; button: a login launcher whose header documents the one-time udev + input-group setup. Safe to regenerate.</td></tr>
-    <tr><td><code>m500-backlight.desktop</code></td><td>XDG autostart entry written by &#x27;Install run-at-login&#x27;; a copy is placed in ~/.config/autostart/ to start the controller when you log in.</td></tr>
-    <tr><td><code>tools/mousewatch.sh</code></td><td>Unrelated helper kept with the project: detects and releases a mouse button that gets latched down in X11 (watch / unstick / status).</td></tr>
-    <tr><td><code>tests/test_effects.py</code></td><td>Headless checks of the effect waveform generator (shape, timing, bounds). No keyboard or sound needed.</td></tr>
-    <tr><td><code>tests/test_audio.py</code></td><td>Plays a tone, captures it back through the monitor source and asserts the DSP + engine + animator drive the light correctly. Uses a fake HID device.</td></tr>
-    <tr><td><code>tests/test_app_audio.py</code></td><td>Same idea end-to-end through the real GUI (needs a display). Uses a temp settings file so your config is never touched.</td></tr>
-    <tr><td><code>archive/</code></td><td>Frozen older builds (m500gui_v1.py, m500ctl_v1.py) and the unused local venv. Nothing here runs; kept only for reference/rollback.</td></tr>
-    <tr><td><code>~/.config/m500-backlight/settings.json</code></td><td>Your saved settings (effect, sliders, key bindings, tray + auto-music options). Delete it to reset the app to defaults.</td></tr>
+    <tr><td><code>m500core.py</code></td><td>THE ENGINE, shared by both programs: HID protocol, the effect waveforms, the animation loop, the evdev key reader, desktop-audio capture and the preview sampler. No user interface, so it can be tested headlessly.</td></tr>\n    <tr><td><code>m500gui.py</code></td><td>THE APP — the window only: tabs, sliders, effect list with previews, learn panel, tray and Help/About. Drives the keyboard through m500core. Launch it with run-gui.sh.</td></tr>\n    <tr><td><code>m500ctl.py</code></td><td>The same engine without a window: set an effect, brightness, floor or speed from a terminal or a script, run audio/reactive modes headlessly, or use --watch for live control. m500ctl.py --list explains the flags.</td></tr>\n    <tr><td><code>run-gui.sh</code></td><td>Launcher. Picks the ~/m500venv python and re-runs under the &#x27;input&#x27; group so /dev/input is readable (Learn + reactive). Pass --tray to start hidden.</td></tr>\n    <tr><td><code>help.html</code></td><td>The full manual — every control, effect, permission fix and troubleshooting step. Opened by the &#x27;Open full manual&#x27; button in Help/About.</td></tr>\n    <tr><td><code>README.md</code></td><td>Repository front page: what the tool is, how to install and run it.</td></tr>\n    <tr><td><code>CHANGELOG.md</code></td><td>What changed in each version, newest first, with the reasoning behind the bigger changes.</td></tr>\n    <tr><td><code>tests/test_effects.py</code></td><td>Headless checks of the effect waveform generator (shape, timing, bounds). No keyboard or sound needed.</td></tr>\n    <tr><td><code>tests/test_audio.py</code></td><td>Plays a tone, captures it back through an isolated null sink and asserts the DSP + engine + animator drive the light correctly, via a fake HID device.</td></tr>\n    <tr><td><code>tests/test_app_audio.py</code></td><td>The same, end-to-end through the real GUI (needs a display). Uses a temp settings file so your config is never touched.</td></tr>\n    <tr><td><code>tests/test_auto_music.py</code></td><td>Auto music mode (switch, hold, revert, manual override), the waveform previews and the tray options — logic plus a live-audio pass.</td></tr>\n    <tr><td><code>tests/test_cli.py</code></td><td>m500ctl.py: its flags, its parity with the engine, and that Ctrl-C restores the light. Runs against a fake device, so no keyboard needed.</td></tr>\n    <tr><td><code>m500-startup.sh  (generated, not in git)</code></td><td>Written by &#x27;Generate startup script&#x27;: a login launcher whose header documents the one-time udev + input-group setup. Safe to regenerate any time.</td></tr>\n    <tr><td><code>m500-backlight.desktop  (generated, not in git)</code></td><td>XDG autostart entry written by &#x27;Install run-at-login&#x27;; a copy is placed in ~/.config/autostart/ to start the controller when you log in.</td></tr>\n    <tr><td><code>~/.config/m500-backlight/settings.json</code></td><td>Your saved settings (effect, sliders, key bindings, tray and auto-music options). Delete it to reset the app to defaults.</td></tr>
   </table>
-  <p class="muted">Folder layout: the two programs, their launcher and docs sit at the top level;
-  <code>tests/</code> holds the self-checks, <code>tools/</code> unrelated helper scripts, and
-  <code>archive/</code> frozen older versions that nothing runs.</p>
+  <p class="muted">Two programs, one engine: <code>m500core.py</code> holds the protocol, the
+  effect waveforms and the animation loop; <code>m500gui.py</code> and <code>m500ctl.py</code>
+  are just two front ends onto it, which is why they can't drift apart. Everything under
+  <code>tests/</code> runs against that same core.</p>
 </section>
 
 <section id="trouble">
@@ -347,7 +356,8 @@ m500ctl.py --brightness 100 --save           # persist to the board</code></pre>
 </section>
 
 <footer>
-  Apex M500 Backlight Controller · Linux HID tool · effects rendered at 60&nbsp;FPS, volatile by default.
+  Apex M500 Backlight Controller v2.2 · Linux HID tool · effects rendered at 60&nbsp;FPS, volatile by default.<br>
+  This manual is opened from the app's <b>Help / About</b> button; the file list in it is generated from the app's own memo.
 </footer>
 
 </div>

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Apex M500 Backlight
-Comment=SteelSeries Apex M500 backlight controller
-Exec=bash "/home/andrew/M500 LED CONTROLLER/m500-startup.sh"
-Icon=input-keyboard
-Terminal=false
-X-GNOME-Autostart-enabled=true
-Categories=Utility;

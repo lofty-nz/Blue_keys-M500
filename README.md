@@ -4,7 +4,7 @@ A native Linux controller for the **SteelSeries Apex M500**'s single-zone blue b
 SteelSeries' own software is Windows-only; this talks to the keyboard directly over USB HID —
 no daemon, no root once set up.
 
-![effects, waveform previews and the audio tile](docs/screenshot.png)
+![Lighting tab: the effect list with a waveform preview per effect](docs/screenshot.png)
 
 ## What it does
 
@@ -29,7 +29,8 @@ no daemon, no root once set up.
 - **System tray** — minimize to tray, start minimized, run at login.
 - **Help / About in-app** — version, live paths, and a one-line memo for every file in the project.
 
-There's also `m500ctl.py`, a headless CLI for scripts and login-time one-shots.
+Both programs are thin front ends over one engine (`m500core.py`), so the CLI has exactly the
+effects, speed scale and brightness floor the GUI does — they can't drift apart.
 
 ## Requirements
 
@@ -59,9 +60,24 @@ sudo usermod -aG input "$USER"
 ```bash
 ./run-gui.sh            # GUI (picks the venv python and the 'input' group)
 ./run-gui.sh --tray     # start hidden in the system tray
-
-~/m500venv/bin/python m500ctl.py --effect pulse     # headless CLI
 ```
+
+The window is four tabs — **Lighting** (effects + waveform previews + sliders), **Sound**
+(audio effect + auto music mode), **Keyboard** (learn chords + keystroke monitor) and
+**Startup & tray** — over a button bar and a status line.
+
+Headless, same engine:
+
+```bash
+m500ctl.py --list                      # effects, flags, what each one means
+m500ctl.py --effect pulse              # animate until Ctrl-C
+m500ctl.py --effect ramp --speed 70 --floor 15
+m500ctl.py --effect audio --gain 12    # backlight follows desktop sound
+m500ctl.py --brightness 70             # solid at 70, sets and exits
+m500ctl.py --watch --mod scrolllock    # live control from the keyboard
+```
+
+![Sound tab: audio effect settings and auto music mode](docs/screenshot-sound.png)
 
 Open **Help / About** in the app, or `help.html`, for the full manual.
 
@@ -69,19 +85,21 @@ Open **Help / About** in the app, or `help.html`, for the full manual.
 
 | Path | What it is |
 |------|------------|
-| `m500gui.py` | The app: Tk GUI, HID writer, animation engine, audio capture, evdev reader |
-| `m500ctl.py` | Headless CLI version |
-| `run-gui.sh` | Launcher — venv python + `input` group |
-| `help.html` | Full manual |
-| `tests/` | Self-checks: effects, audio DSP, GUI end-to-end, auto music mode |
-| `tools/` | Unrelated helper scripts kept with the project |
-| `archive/` | Frozen older versions; nothing here runs |
+| `m500core.py` | The engine: HID protocol, effect waveforms, animation loop, evdev reader, audio capture. No UI, so it tests headlessly. |
+| `m500gui.py` | The window only — tabs, sliders, previews, tray, Help/About |
+| `m500ctl.py` | The same engine from a terminal or a script |
+| `run-gui.sh` | Launcher — venv python + `input` group, passes `--tray` through |
+| `help.html` | Full manual (opened by the app's Help / About) |
+| `tests/` | Self-checks: effects, audio DSP, GUI end-to-end, auto music mode, CLI |
+
+`m500ctl.py --about` (and the app's **Help / About**) prints a one-line memo for every file.
 
 ```bash
-~/m500venv/bin/python tests/test_effects.py      # headless
+~/m500venv/bin/python tests/test_effects.py      # effect waveforms (headless)
 ~/m500venv/bin/python tests/test_audio.py        # plays a tone, captures it back
 ~/m500venv/bin/python tests/test_app_audio.py    # full GUI (needs a display)
 ~/m500venv/bin/python tests/test_auto_music.py   # auto music mode, previews, tray
+~/m500venv/bin/python tests/test_cli.py          # m500ctl flags + engine parity
 ```
 
 The audio tests play a generated tone into an isolated null sink and record the exact brightness

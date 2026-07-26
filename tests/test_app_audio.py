@@ -12,12 +12,13 @@ import math, os, struct, subprocess, sys, tempfile, time, wave
 import tkinter as tk
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+import m500core as C
 import m500gui as M
 
 # Isolate tests from the user's real settings file: never read or clobber it.
-M.CONFIG_FILE = os.path.join(tempfile.gettempdir(), "m500_test_settings.json")
+C.CONFIG_FILE = os.path.join(tempfile.gettempdir(), "m500_test_settings.json")
 try:
-    os.remove(M.CONFIG_FILE)
+    os.remove(C.CONFIG_FILE)
 except OSError:
     pass
 
@@ -77,7 +78,7 @@ def set_slider(widget, callback, value):
 def test_autostart_from_config():
     """A saved config with effect=audio must auto-start the engine on launch."""
     import json
-    with open(M.CONFIG_FILE, "w") as f:
+    with open(C.CONFIG_FILE, "w") as f:
         json.dump({"effect": "audio", "level": 100, "floor": 0}, f)
     root = tk.Tk(); root.withdraw()
     app = M.App(root, RecDev())
@@ -85,7 +86,7 @@ def test_autostart_from_config():
     check("engine auto-starts when config effect=audio", app.audio.running())
     app.on_quit()
     try:
-        os.remove(M.CONFIG_FILE)
+        os.remove(C.CONFIG_FILE)
     except OSError:
         pass
 
@@ -95,7 +96,7 @@ def main():
 
     # Route the app's capture to an isolated null sink (immune to real audio).
     mod = make_null_sink()
-    M.default_monitor = lambda: NULL_SINK + ".monitor"
+    C.default_monitor = lambda: NULL_SINK + ".monitor"
 
     root = tk.Tk(); root.withdraw()
     dev = RecDev()

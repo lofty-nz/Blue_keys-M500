@@ -3,12 +3,12 @@
 
 Samples gen_frames() at a fixed timestep and compares the resulting brightness-
 over-time signatures. Catches regressions like 'breathe renders identically to
-pulse'. Run: ~/m500venv/bin/python test_effects.py
+pulse'. Run: ~/m500venv/bin/python tests/test_effects.py
 """
 import math, random, sys
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
-import m500gui as M
+import m500core as M
 
 FAILED = []
 def check(name, cond, detail=""):
