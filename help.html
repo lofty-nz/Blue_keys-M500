@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex M500 Backlight Controller — Help &amp; About</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1a1d21; --muted:#5b626b;
+    --line:#e4e7ec; --accent:#2f6df6; --accent-soft:#e8f0ff;
+    --code-bg:#f0f2f5; --code-ink:#1a1d21; --warn:#8a5a00; --warn-bg:#fff6e5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1216; --card:#171b21; --ink:#e6e9ee; --muted:#9aa3ad;
+      --line:#262c34; --accent:#5b9bff; --accent-soft:#16233b;
+      --code-bg:#0c0f13; --code-ink:#d7dce3; --warn:#e8bd6a; --warn-bg:#241d0e;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:860px;margin:0 auto;padding:40px 22px 80px;}
+  header{margin-bottom:8px}
+  .logo{display:inline-flex;align-items:center;gap:12px}
+  .chip{width:44px;height:44px;border-radius:11px;background:linear-gradient(135deg,#2f6df6,#5b9bff);
+    display:grid;place-items:center;color:#fff;font-size:22px;box-shadow:0 4px 14px rgba(47,109,246,.35)}
+  h1{font-size:1.7rem;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:4px 0 0}
+  nav{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 8px}
+  nav a{font-size:.86rem;text-decoration:none;color:var(--accent);background:var(--accent-soft);
+    padding:5px 11px;border-radius:999px;border:1px solid transparent}
+  nav a:hover{border-color:var(--accent)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;margin:16px 0;scroll-margin-top:16px}
+  h2{font-size:1.2rem;margin:.1em 0 .6em;display:flex;align-items:center;gap:9px}
+  h2 .n{font-size:.8rem;color:var(--accent);background:var(--accent-soft);border-radius:7px;
+    padding:2px 8px;font-weight:600}
+  h3{font-size:1rem;margin:1.2em 0 .4em}
+  p{margin:.5em 0}
+  code,kbd{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.86em}
+  kbd{background:var(--code-bg);border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:5px;padding:1px 6px;color:var(--code-ink)}
+  pre{background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);
+    border-radius:9px;padding:13px 15px;overflow-x:auto;font-size:.85rem;line-height:1.5}
+  pre code{font-size:inherit}
+  .muted{color:var(--muted)}
+  table{border-collapse:collapse;width:100%;margin:.6em 0;font-size:.92rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.03em}
+  td code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:.6em 0}
+  .eff{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:.9rem}
+  .eff b{display:block;font-size:.92rem}
+  .eff span{color:var(--muted);font-size:.8rem}
+  .note{background:var(--warn-bg);border:1px solid var(--line);border-left:3px solid var(--warn);
+    border-radius:8px;padding:11px 15px;margin:.8em 0;color:var(--ink)}
+  .note b{color:var(--warn)}
+  ol,ul{padding-left:1.3em}
+  li{margin:.28em 0}
+  footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:30px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">
+    <div class="chip">⌨</div>
+    <div>
+      <h1>Apex M500 Backlight Controller</h1>
+      <p class="sub">Blue LED effects, brightness, reactive typing &amp; keyboard control for the SteelSeries Apex M500 on Linux.</p>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <a href="#about">About</a>
+  <a href="#setup">First-time setup</a>
+  <a href="#gui">Using the GUI</a>
+  <a href="#effects">Effects</a>
+  <a href="#auto">Auto music mode</a>
+  <a href="#reactive">Reactive &amp; overlay</a>
+  <a href="#learn">Keyboard control</a>
+  <a href="#tray">Tray</a>
+  <a href="#save">Save &amp; startup</a>
+  <a href="#cli">Command line</a>
+  <a href="#files">Files &amp; About</a>
+  <a href="#trouble">Troubleshooting</a>
+</nav>
+
+<section id="about">
+  <h2><span class="n">About</span> What this is</h2>
+  <p>The Apex M500 has a single-zone <b>blue</b> backlight. SteelSeries' own software is
+  Windows-only, so this is a small native Linux controller for it. It talks to the keyboard
+  directly over USB HID — no daemon, no root needed once set up.</p>
+  <p>Two ways to drive it:</p>
+  <ul>
+    <li><b>GUI</b> — <code>m500gui.py</code>, a Tk window with live sliders, effects, reactive typing and learn-your-keys binding.</li>
+    <li><b>CLI</b> — <code>m500ctl.py</code>, the same effects for scripts, headless startup, or a fixed always-on look.</li>
+  </ul>
+  <p class="muted">Protocol based on the myryk OpenRGB <code>apexM500</code> branch.
+  Device <code>1038:1607</code>, vendor interface (usage page <code>0xFFC0</code>). Animated
+  frames are volatile — they don't wear the onboard flash; only <b>Save</b> persists.</p>
+</section>
+
+<section id="setup">
+  <h2><span class="n">1</span> First-time setup</h2>
+  <p>Do these once. They let the app reach the keyboard <b>without sudo</b> at every login.</p>
+
+  <h3>Python environment</h3>
+<pre><code>python3 -m venv ~/m500venv
+~/m500venv/bin/pip install hid
+sudo apt install python3-tk          # GUI toolkit
+# optional: system-tray icon
+~/m500venv/bin/pip install pystray pillow</code></pre>
+
+  <h3>Device access — udev rule</h3>
+<pre><code>echo 'KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="1607", MODE="0660", GROUP="input", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/99-steelseries-m500.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw</code></pre>
+
+  <h3>Keyboard access — <code>input</code> group</h3>
+  <p>Needed for the Learn / reactive features, which read <code>/dev/input</code>:</p>
+<pre><code>sudo usermod -aG input "$USER"</code></pre>
+  <div class="note"><b>Then reboot once</b> and replug the keyboard. The reboot makes the
+  <code>input</code> group active everywhere; the replug applies the new udev rule.</div>
+
+  <h3>Launch</h3>
+<pre><code>./run-gui.sh                 # wrapper: picks the venv python + 'input' group
+# or directly:
+~/m500venv/bin/python m500gui.py</code></pre>
+</section>
+
+<section id="gui">
+  <h2><span class="n">2</span> Using the GUI</h2>
+  <table>
+    <tr><th>Control</th><th>What it does</th></tr>
+    <tr><td><b>Effect list</b></td><td>Pick one animation (radio button). The <kbd>✓</kbd> beside each row layers keystroke boost on top — see <a href="#reactive">Reactive &amp; overlay</a>.</td></tr>
+    <tr><td><b>Brightness</b></td><td>Base level 0–100. For animated effects this is the peak; the effect scales down from here.</td></tr>
+    <tr><td><b>Speed / fade</b></td><td>1 (slow) → 100 (fast) for animated effects. Reactive and audio have their own fade/smoothing controls.</td></tr>
+    <tr><td><b>Minimum (floor)</b></td><td>The light never dips below this, so effects that fade to dark keep a base glow.</td></tr>
+    <tr><td><b>Restore (steady 100)</b></td><td>Instant reset — solid blue at full brightness.</td></tr>
+    <tr><td><b>Save to keyboard</b></td><td>Writes the current look to the board's NVRAM so it survives unplugging / reboot. See <a href="#save">Save</a>.</td></tr>
+    <tr><td><b>Waveform strip</b></td><td>Beside every effect: its brightness (up) over the next <b>2&nbsp;seconds</b> (across), drawn from the same generator that drives the LED. It redraws as you move Brightness, Minimum, Speed and Fade, so you can compare patterns without cycling through them. The dashed line is the Minimum floor; the selected effect's strip is highlighted.</td></tr>
+    <tr><td><b>Auto music mode</b></td><td>Switch to the audio effect on its own whenever sound is playing — see <a href="#auto">Auto music mode</a>.</td></tr>
+    <tr><td><b>Minimize to tray</b> (button)</td><td>Hides the window to the system tray immediately; the tray icon's <i>Show</i> brings it back. Effects keep running while hidden.</td></tr>
+    <tr><td><b>Start minimized in tray</b></td><td>Next launch (and at login) the app starts hidden in the tray — see <a href="#tray">Tray</a>.</td></tr>
+    <tr><td><b>Generate startup script</b> / <b>Install run-at-login</b></td><td>Set the controller to launch automatically — see <a href="#save">Save &amp; startup</a>.</td></tr>
+    <tr><td><b>Help / About</b></td><td>Version, paths, and a one-line memo for every file in the project folder; also opens this manual.</td></tr>
+  </table>
+  <p class="muted">The status bar at the bottom always shows the live state:
+  <code>effect=… base-brightness=… speed=… [/dev/hidrawN]</code>.</p>
+</section>
+
+<section id="effects">
+  <h2><span class="n">3</span> Effects</h2>
+  <p><b>solid</b> runs on the keyboard's own hardware (zero CPU, no USB traffic while idle). The rest — including <b>breathe</b> — are rendered in software at 60&nbsp;FPS. Each effect is tagged <b>HW</b> or <b>SW</b> in the list.</p>
+  <div class="grid">
+    <div class="eff"><b>solid</b><span>steady on (HW)</span></div>
+    <div class="eff"><b>breathe</b><span>smooth fade (SW)</span></div>
+    <div class="eff"><b>pulse</b><span>sine fade to off</span></div>
+    <div class="eff"><b>throb</b><span>pulse, never fully off</span></div>
+    <div class="eff"><b>heartbeat</b><span>double-thump + rest</span></div>
+    <div class="eff"><b>blink</b><span>slow hard on/off</span></div>
+    <div class="eff"><b>flicker</b><span>rough random</span></div>
+    <div class="eff"><b>twinkle</b><span>gentle shimmer</span></div>
+    <div class="eff"><b>candle</b><span>warm flutter, stays high</span></div>
+    <div class="eff"><b>strobe</b><span>fast hard flash</span></div>
+    <div class="eff"><b>alarm</b><span>3 flashes + pause</span></div>
+    <div class="eff"><b>sawtooth</b><span>fade up, snap dark</span></div>
+    <div class="eff"><b>ramp</b><span>fade up &amp; down</span></div>
+    <div class="eff"><b>reactive</b><span>lights up as you type</span></div>
+    <div class="eff"><b>audio</b><span>pulses to desktop sound</span></div>
+    <div class="eff"><b>morse</b><span>blinks your text</span></div>
+  </div>
+  <p class="muted"><b>morse</b>: type a phrase in the box next to it and the backlight blinks it in Morse code, looping.</p>
+  <p>Each row in the effect list carries a <b>waveform strip</b>: brightness (vertical) over the next
+  2&nbsp;seconds (horizontal), sampled from the very generator that drives the LED. Change Speed,
+  Brightness or Minimum and every strip redraws, so "what does sawtooth look like at speed 80?" is a
+  glance rather than a trial. <b>reactive</b> shows simulated keypresses decaying at your Fade
+  setting; <b>audio</b> shows an illustrative beat, since its real shape is whatever is playing.</p>
+
+  <h3>Audio (desktop sound → light)</h3>
+  <p>Select <b>audio</b> and the backlight tracks the loudness of whatever your PC is playing — music, video, games. It captures the default output's monitor via <code>parec</code> (PulseAudio/PipeWire), so nothing extra to install on Mint. Brightness rides between <b>Minimum (floor)</b> and <b>Brightness (level)</b>.</p>
+  <ul>
+    <li><b>Gain</b> — how hard quiet audio drives the light (turn up for podcasts/quiet tracks).</li>
+    <li><b>Smoothing</b> — snappy (beat-punchy) → smooth (gentle swell).</li>
+    <li><b>Live level</b> — an on-screen meter mirrors what the keyboard is doing, handy when you're not looking at the keys.</li>
+  </ul>
+  <p class="muted">If the meter stays flat, make sure sound is actually playing to the <i>default</i> output (the one in your system tray), since that's the sink it listens to.</p>
+</section>
+
+<section id="auto">
+  <h2><span class="n">4</span> Auto music mode</h2>
+  <p>Tick <b>Switch to audio when sound plays</b> and you never have to pick the audio effect by
+  hand: start music and the backlight switches to <b>audio</b>; stop it and — after the light has
+  been quiet for the set number of seconds — it goes back to whatever pattern you had.</p>
+  <table>
+    <tr><th>Control</th><th>What it does</th></tr>
+    <tr><td><b>Switch to audio when sound plays</b></td><td>Turns the watcher on. Capture then runs in the background on <i>every</i> effect (that's how it hears the music starting), costing one small <code>parec</code> stream.</td></tr>
+    <tr><td><b>Trigger level</b></td><td>How loud counts as "playing", as raw loudness ×1000 (default 5). The line under the sliders shows the live value — play the quietest thing you want to trigger on and set the level just under it.</td></tr>
+    <tr><td><b>Switch back after quiet</b></td><td>Seconds of silence before it reverts (default 10). Long enough to ride out gaps between tracks; the countdown is shown live.</td></tr>
+  </table>
+  <ul>
+    <li>The trigger watches <b>raw</b> loudness — before Gain and the high/low-pass — so tuning how the light <i>looks</i> never changes when it <i>switches</i>.</li>
+    <li>Pick an effect yourself (radio button or a learned key chord) while it's auto-switched and that choice sticks: the pending switch-back is cancelled.</li>
+    <li>Quitting while auto-switched saves <i>your</i> effect, not the temporary audio one, so a restart comes back the way you left it.</li>
+  </ul>
+</section>
+
+<section id="reactive">
+  <h2><span class="n">5</span> Reactive typing &amp; keystroke overlay</h2>
+  <p>Two related ways to make the light respond to your typing (both read <code>/dev/input</code>, so they need the <code>input</code> group from setup):</p>
+  <h3>Reactive (an effect)</h3>
+  <p>Select <b>reactive</b>. Each keypress snaps the backlight to full, then it fades back to dark. The <b>Reactive</b> tile sets the peak (Max) and its own <b>Fade speed</b> (1 slow ≈ 3.6&nbsp;s → 100 fast ≈ 0.6&nbsp;s).</p>
+  <h3>Overlay (on any effect)</h3>
+  <p>Tick <kbd>✓ + keystroke → max</kbd> next to <i>any</i> effect. The effect keeps running normally, but every keypress momentarily boosts it to maximum brightness. Great on <b>pulse</b> or <b>throb</b> for an ambient glow that flares as you work.</p>
+</section>
+
+<section id="learn">
+  <h2><span class="n">6</span> Keyboard control (learn your special-key layer)</h2>
+  <p>You can drive the controller from the keyboard itself. The M500's "special key" is invisible
+  to Linux — it doesn't send a code, it just changes what the <i>other</i> keys report. So instead of
+  binding the special key, the app <b>learns the resulting combo</b>:</p>
+  <ol>
+    <li>Tick <b>Enable keyboard control</b>.</li>
+    <li>Click a <b>Learn:</b> button (e.g. <i>Next effect ▶</i>).</li>
+    <li>Hold your special key <b>+ the arrow</b> for ~1.5&nbsp;s. The app tallies the codes and binds the one it sees repeat.</li>
+    <li>Repeat for each action: prev / next effect, faster / slower.</li>
+  </ol>
+  <p>After binding, that combo cycles effects and adjusts speed live — the GUI sliders follow along.</p>
+  <div class="note">If <b>Learn</b> says <i>no keyboard access</i>, you're not in the <code>input</code> group yet — see <a href="#setup">setup</a>, then re-launch.</div>
+</section>
+
+<section id="tray">
+  <h2><span class="n">7</span> System tray</h2>
+  <p>The controller can live in the panel instead of on your desktop. The tray icon's menu has
+  <b>Show</b> (double-click does the same) and <b>Quit</b>; while it's hidden the effects,
+  auto music mode and key bindings all keep running.</p>
+  <table>
+    <tr><th>Control</th><th>What it does</th></tr>
+    <tr><td><b>Minimize to tray</b> (button)</td><td>Hide the window now.</td></tr>
+    <tr><td><b>Minimize to tray (closing hides to tray)</b></td><td>Makes the window's <b>X</b> hide instead of quit. Quit properly from the tray menu or the Quit button.</td></tr>
+    <tr><td><b>Start minimized in tray</b></td><td>Start hidden — every launch, including at login. Ticking it turns on close-to-tray as well, so there's always a way back.</td></tr>
+    <tr><td><code>--tray</code></td><td>Same thing for one run: <code>./run-gui.sh --tray</code>. <b>Install run-at-login</b> adds this flag automatically when "Start minimized in tray" is ticked.</td></tr>
+  </table>
+  <p>The tray needs two extra packages (once):</p>
+<pre><code>~/m500venv/bin/pip install pystray pillow</code></pre>
+  <p class="muted">On Cinnamon/MATE/XFCE the icon appears in the panel's system-tray area. On a
+  desktop with no tray applet, add one (Cinnamon: right-click panel → Applets → <i>System Tray</i>)
+  or leave the tray options off.</p>
+</section>
+
+<section id="save">
+  <h2><span class="n">8</span> Save &amp; run at startup</h2>
+  <h3>Save to keyboard</h3>
+  <p><b>Save to keyboard</b> commits the current setting to onboard NVRAM. Note the board can only
+  persist a <i>static</i> look (a solid level or hardware breathe) — software animations run only
+  while the app is open. To keep an animation, run the app at login instead.</p>
+  <h3>Run at login</h3>
+  <p>Two buttons handle this:</p>
+  <ul>
+    <li><b>Install run-at-login</b> — the one-click option. Drops a <code>.desktop</code> entry into
+      <code>~/.config/autostart/</code> so the GUI opens when you log in. Remove that file (or untick it
+      in <i>Startup Applications</i>) to disable.</li>
+    <li><b>Generate startup script</b> — writes <code>m500-startup.sh</code> with a documented header
+      covering all three methods (Startup Applications, XDG autostart, systemd user service).</li>
+  </ul>
+  <p class="muted">Headless alternative — a fixed effect with no window, e.g. for a login script:</p>
+<pre><code>~/m500venv/bin/python m500ctl.py --effect pulse</code></pre>
+</section>
+
+<section id="cli">
+  <h2><span class="n">9</span> Command-line reference (<code>m500ctl.py</code>)</h2>
+  <table>
+    <tr><th>Flag</th><th>Meaning</th></tr>
+    <tr><td><code>--effect NAME</code></td><td>One of the effects above (except morse — use <code>--morse</code>).</td></tr>
+    <tr><td><code>--brightness 0-100</code></td><td>Solid at a fixed level.</td></tr>
+    <tr><td><code>--speed 1-10</code></td><td>Effect / fade rate (default 3).</td></tr>
+    <tr><td><code>--morse "TEXT"</code></td><td>Blink text in Morse, looping.</td></tr>
+    <tr><td><code>--watch</code></td><td>Live control: hold the modifier + arrows.</td></tr>
+    <tr><td><code>--mod KEY</code></td><td>Modifier for <code>--watch</code>: <code>rctrl</code> (default), <code>ralt</code>, <code>scrolllock</code>, <code>menu</code>, <code>capslock</code>.</td></tr>
+    <tr><td><code>--restore</code></td><td>Steady blue @ 100.</td></tr>
+    <tr><td><code>--save</code></td><td>Persist the current setting to NVRAM.</td></tr>
+    <tr><td><code>--list</code></td><td>List detected devices and exit.</td></tr>
+  </table>
+<pre><code>m500ctl.py --effect pulse
+m500ctl.py --effect strobe --speed 5
+m500ctl.py --effect breathe --speed 2        # hardware breathe, zero CPU
+m500ctl.py --brightness 70                   # solid at 70
+m500ctl.py --morse "HELLO WORLD"
+m500ctl.py --watch --mod scrolllock          # live RCtrl-style control
+m500ctl.py --brightness 100 --save           # persist to the board</code></pre>
+  <p class="muted">With <code>--watch</code>: modifier + <kbd>←</kbd>/<kbd>→</kbd> change effect, + <kbd>↑</kbd>/<kbd>↓</kbd> change speed. <kbd>Ctrl</kbd>+<kbd>C</kbd> always restores steady @ 100 and exits cleanly.</p>
+</section>
+
+<section id="files">
+  <h2><span class="n">10</span> Files &amp; About</h2>
+  <p>Apex M500 Backlight Controller <b>v2.1</b>. The same list is in the app under
+  <b>Help / About</b> (with your live paths), so you can check what a file is without leaving
+  the window.</p>
+  <table>
+    <tr><th>File</th><th>What it does</th></tr>
+    <tr><td><code>m500gui.py</code></td><td>THE APP. Tk GUI + HID writer + animation engine + audio capture + evdev key reader. Everything the window does lives here; run it via run-gui.sh.</td></tr>
+    <tr><td><code>m500ctl.py</code></td><td>Headless command-line version: set one effect/brightness/speed and exit (or run an effect in a terminal). Useful for scripts, autostart without a window.</td></tr>
+    <tr><td><code>run-gui.sh</code></td><td>Launcher. Picks the ~/m500venv python and re-runs under the &#x27;input&#x27; group so /dev/input is readable (Learn + reactive). This is what you double-click.</td></tr>
+    <tr><td><code>help.html</code></td><td>The full manual — every control, effect, permission fix and troubleshooting step. Opened by the &#x27;Open full manual&#x27; button in Help/About.</td></tr>
+    <tr><td><code>FORK_NOTES.md</code></td><td>Version history / fork notes: what v1 was, what each version added, and how to run an older build for comparison.</td></tr>
+    <tr><td><code>m500-startup.sh</code></td><td>Auto-generated by the &#x27;Generate startup script&#x27; button: a login launcher whose header documents the one-time udev + input-group setup. Safe to regenerate.</td></tr>
+    <tr><td><code>m500-backlight.desktop</code></td><td>XDG autostart entry written by &#x27;Install run-at-login&#x27;; a copy is placed in ~/.config/autostart/ to start the controller when you log in.</td></tr>
+    <tr><td><code>tools/mousewatch.sh</code></td><td>Unrelated helper kept with the project: detects and releases a mouse button that gets latched down in X11 (watch / unstick / status).</td></tr>
+    <tr><td><code>tests/test_effects.py</code></td><td>Headless checks of the effect waveform generator (shape, timing, bounds). No keyboard or sound needed.</td></tr>
+    <tr><td><code>tests/test_audio.py</code></td><td>Plays a tone, captures it back through the monitor source and asserts the DSP + engine + animator drive the light correctly. Uses a fake HID device.</td></tr>
+    <tr><td><code>tests/test_app_audio.py</code></td><td>Same idea end-to-end through the real GUI (needs a display). Uses a temp settings file so your config is never touched.</td></tr>
+    <tr><td><code>archive/</code></td><td>Frozen older builds (m500gui_v1.py, m500ctl_v1.py) and the unused local venv. Nothing here runs; kept only for reference/rollback.</td></tr>
+    <tr><td><code>~/.config/m500-backlight/settings.json</code></td><td>Your saved settings (effect, sliders, key bindings, tray + auto-music options). Delete it to reset the app to defaults.</td></tr>
+  </table>
+  <p class="muted">Folder layout: the two programs, their launcher and docs sit at the top level;
+  <code>tests/</code> holds the self-checks, <code>tools/</code> unrelated helper scripts, and
+  <code>archive/</code> frozen older versions that nothing runs.</p>
+</section>
+
+<section id="trouble">
+  <h2><span class="n">11</span> Troubleshooting</h2>
+  <table>
+    <tr><th>Symptom</th><th>Fix</th></tr>
+    <tr><td><b>"Apex M500 not found"</b> / permission denied on <code>/dev/hidrawN</code></td>
+      <td>The udev rule isn't active. Re-run the <a href="#setup">udev step</a>, then <b>replug</b> the keyboard.</td></tr>
+    <tr><td><b>Learn / reactive greyed out</b>, "no keyboard access"</td>
+      <td>You're not in the <code>input</code> group yet. <code>sudo usermod -aG input $USER</code>, then reboot (or <code>newgrp input</code>) and re-launch. <code>run-gui.sh</code> activates the group for you.</td></tr>
+    <tr><td><b>hid module not found</b></td>
+      <td><code>~/m500venv/bin/pip install hid</code> — and launch with the venv python, not system python.</td></tr>
+    <tr><td><b>No window appears</b></td>
+      <td>Tk isn't installed: <code>sudo apt install python3-tk</code>.</td></tr>
+    <tr><td><b>Effect stops after I close the app</b></td>
+      <td>Expected — animations are software. Use <a href="#save">run-at-login</a> to keep them, or <b>Save</b> a static look to the board.</td></tr>
+    <tr><td><b>Auto music mode never switches</b></td>
+      <td>Watch the live level under the sliders while music plays. Zero = capture isn't hearing anything: sound must go to the <i>default</i> output. A non-zero level below the trigger just means <b>Trigger level</b> is set too high.</td></tr>
+    <tr><td><b>Auto music mode switches on random noises</b></td>
+      <td>Raise <b>Trigger level</b> above the level you see during those noises, and raise <b>Switch back after quiet</b> so short sounds don't flip it back and forth.</td></tr>
+    <tr><td><b>Tray options say a package is needed</b></td>
+      <td><code>~/m500venv/bin/pip install pystray pillow</code>, then restart the app.</td></tr>
+    <tr><td><b>Started in the tray but no icon</b></td>
+      <td>Your panel has no system-tray area — Cinnamon: right-click the panel → <i>Applets</i> → add <b>System Tray</b>. Meanwhile, relaunch without <code>--tray</code> to get the window back.</td></tr>
+  </table>
+</section>
+
+<footer>
+  Apex M500 Backlight Controller · Linux HID tool · effects rendered at 60&nbsp;FPS, volatile by default.
+</footer>
+
+</div>
+</body>
+</html>

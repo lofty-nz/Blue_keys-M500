@@ -1,0 +1,11 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Virtualenvs — the app expects one at ~/m500venv, created per-machine
+venv/
+archive/unused-venv/
+
+# Editor / OS noise
+*.swp
+.DS_Store
