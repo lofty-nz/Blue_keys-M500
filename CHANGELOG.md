@@ -3,6 +3,32 @@
 Newest first. Versions are the `APP_VERSION` in `m500core.py`, shown in Help / About
 and by `m500ctl.py --version`.
 
+## 2.3 — presets and the special-key layer
+
+**Presets.** `+ Add` on the Lighting tab names the current look — effect, brightness,
+minimum, speed, reactive peak/fade, audio gain/smoothing/filters, the keystroke overlay
+and the Morse text — and Apply/Update/Delete manage it from there. Presets show up in the
+tray icon's menu, can be bound to a key, and work from scripts via
+`m500ctl --preset NAME` / `--list-presets` (other flags override the preset).
+
+**Special keys.** A Learn row for each of the six media keys (skip back, play/pause, skip
+forward, mute, volume up/down). Learn captures the code the key really sends, then a
+dropdown decides what it does: nothing, a lighting action, one of your presets, or the
+media command itself — volume/mute through `pactl`, transport through `playerctl` if
+installed and otherwise straight to the first MPRIS player over `gdbus`, so play/pause
+works with no extra packages. Default is `(nothing)`, because a desktop that already
+handles the key would otherwise act on it twice. Nothing is ever grabbed — the app only
+reads `/dev/input` — and special keys fire on the initial press only, so holding one
+doesn't skip ten tracks.
+
+A code drives one thing at a time: learning a code that's bound elsewhere releases the old
+binding and shows it as `(unbound)`.
+
+**Fixes found while building this:** the button bar could be squeezed to nothing on a short
+window (the notebook was packed before it, so it won the space fight), the window was sized
+to whichever tab happened to be showing rather than the largest, and quitting left Tk timers
+pending — which logged `invalid command name …poll_auto_music` after the window was gone.
+
 ## 2.2 — one engine, tabbed window, working CLI
 
 **Split the engine out.** `m500core.py` now holds the HID protocol, effect waveforms,
@@ -68,6 +94,7 @@ the brightness floor applies to it. The frozen copies live in git history only �
 ~/m500venv/bin/python tests/test_audio.py        # tone in, captured back, DSP + animator
 ~/m500venv/bin/python tests/test_app_audio.py    # full GUI end-to-end (needs a display)
 ~/m500venv/bin/python tests/test_auto_music.py   # auto music mode, previews, tray
+~/m500venv/bin/python tests/test_presets.py      # presets + special-key bindings
 ~/m500venv/bin/python tests/test_cli.py          # m500ctl flags + engine parity
 ```
 

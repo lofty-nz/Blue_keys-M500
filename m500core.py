@@ -49,9 +49,108 @@ def effect_kind(effect):
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".config", "m500-backlight",
                            "settings.json")
 
+# ---------------------------------------------------------------- presets
+# A preset is a named snapshot of the look. These are the fields it captures —
+# everything that changes how the light behaves, and nothing about the window,
+# the key bindings or the tray.
+PRESET_FIELDS = ("effect", "level", "floor", "speed", "react_max", "react_fade",
+                 "audio_gain", "audio_smooth", "audio_hp", "audio_lp",
+                 "overlay", "morse_text")
+
+
+def preset_from_state(state, name):
+    """Snapshot the live look as a named preset dict."""
+    with state.lock:
+        p = {"name": name}
+        for f in PRESET_FIELDS:
+            p[f] = getattr(state, f)
+    return p
+
+
+def apply_preset_to_state(state, preset):
+    """Push a preset's fields onto a State (ignores anything unknown/missing)."""
+    with state.lock:
+        for f in PRESET_FIELDS:
+            if f in preset:
+                setattr(state, f, preset[f])
+        state.bump()
+
+
+def find_preset(presets, name):
+    for p in presets or []:
+        if p.get("name") == name:
+            return p
+    return None
+
+
+# ---------------------------------------------------------------- media keys
+# Actions the special-key layer can fire. Volume goes through pactl (always
+# present with PipeWire/PulseAudio); transport goes through playerctl if it's
+# installed, otherwise straight to the first MPRIS player on the session bus via
+# gdbus — so play/pause works with no extra packages on a normal desktop.
+MEDIA_ACTIONS = {
+    "media:playpause": "Media: play / pause",
+    "media:next":      "Media: next track",
+    "media:prev":      "Media: previous track",
+    "media:mute":      "Media: mute (toggle)",
+    "media:volup":     "Media: volume up",
+    "media:voldown":   "Media: volume down",
+}
+_MPRIS_METHOD = {"media:playpause": "PlayPause", "media:next": "Next",
+                 "media:prev": "Previous"}
+_VOLUME_ARG = {"media:mute": ("set-sink-mute", "toggle"),
+               "media:volup": ("set-sink-volume", "+5%"),
+               "media:voldown": ("set-sink-volume", "-5%")}
+
+
+def _run(cmd, timeout=3):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode == 0, (r.stdout or r.stderr).strip()
+    except FileNotFoundError:
+        return False, f"{cmd[0]} not found"
+    except Exception as e:
+        return False, str(e)
+
+
+def mpris_players():
+    """Bus names of MPRIS-capable players currently running."""
+    ok, out = _run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus",
+                    "--object-path", "/org/freedesktop/DBus",
+                    "--method", "org.freedesktop.DBus.ListNames"])
+    if not ok:
+        return []
+    return sorted({n.strip().strip("'\",[]() ")
+                   for n in out.replace("(", "").replace(")", "").split(",")
+                   if "org.mpris.MediaPlayer2." in n})
+
+
+def media_action(action):
+    """Run a media action. Returns (ok, message-for-the-status-bar)."""
+    if action in _VOLUME_ARG:
+        sub, arg = _VOLUME_ARG[action]
+        ok, msg = _run(["pactl", sub, "@DEFAULT_SINK@", arg])
+        return ok, (MEDIA_ACTIONS[action] if ok else f"volume failed: {msg}")
+    if action in _MPRIS_METHOD:
+        if _run(["playerctl", "--version"])[0]:
+            verb = {"media:playpause": "play-pause", "media:next": "next",
+                    "media:prev": "previous"}[action]
+            ok, msg = _run(["playerctl", verb])
+            if ok:
+                return True, MEDIA_ACTIONS[action]
+        players = mpris_players()
+        if not players:
+            return False, "no media player is running (or install playerctl)"
+        ok, msg = _run(["gdbus", "call", "--session", "--dest", players[0],
+                        "--object-path", "/org/mpris/MediaPlayer2",
+                        "--method", "org.mpris.MediaPlayer2.Player." + _MPRIS_METHOD[action]])
+        short = players[0].rsplit(".", 1)[-1]
+        return ok, (f"{MEDIA_ACTIONS[action]} → {short}" if ok else f"media failed: {msg}")
+    return False, f"unknown media action: {action}"
+
 # ---------------------------------------------------------------- about / files
 APP_NAME    = "Apex M500 Backlight Controller"
-APP_VERSION = "2.2"
+APP_VERSION = "2.3"
 ABOUT_BLURB = (
     "Drives the blue backlight of a SteelSeries Apex M500 over raw HID: effects "
     "rendered in software frame-by-frame with live waveform previews, a brightness "
@@ -100,6 +199,9 @@ FILE_MEMO = [
     ("tests/test_auto_music.py",
      "Auto music mode (switch, hold, revert, manual override), the waveform "
      "previews and the tray options — logic plus a live-audio pass."),
+    ("tests/test_presets.py",
+     "Presets (save / apply / update / delete / persist) and the special-key layer: "
+     "learning, dispatch to lighting, presets and media, and no autorepeat bursts."),
     ("tests/test_cli.py",
      "m500ctl.py: its flags, its parity with the engine, and that Ctrl-C restores "
      "the light. Runs against a fake device, so no keyboard needed."),

@@ -4,7 +4,7 @@ A native Linux controller for the **SteelSeries Apex M500**'s single-zone blue b
 SteelSeries' own software is Windows-only; this talks to the keyboard directly over USB HID —
 no daemon, no root once set up.
 
-![Lighting tab: the effect list with a waveform preview per effect](docs/screenshot.png)
+![Lighting tab: the effect list with a waveform preview per effect, and presets](docs/screenshot.png)
 
 ## What it does
 
@@ -26,6 +26,12 @@ no daemon, no root once set up.
   brightness control to it.
 - **Brightness floor** — a minimum the light never dips below, so effects that fade to dark keep
   a base glow.
+- **Presets** — save the whole look (effect + every slider) under a name, recall it from the
+  list, the tray menu, a key, or `m500ctl --preset`.
+- **Special-key layer** — learn each of the six media keys (skip back, play/pause, skip fwd,
+  mute, vol up/down) and point it at a lighting action, a preset, or the media command itself
+  (volume via `pactl`, transport via `playerctl`/MPRIS). Nothing is grabbed, so your desktop's
+  own handling still works.
 - **System tray** — minimize to tray, start minimized, run at login.
 - **Help / About in-app** — version, live paths, and a one-line memo for every file in the project.
 
@@ -75,7 +81,11 @@ m500ctl.py --effect ramp --speed 70 --floor 15
 m500ctl.py --effect audio --gain 12    # backlight follows desktop sound
 m500ctl.py --brightness 70             # solid at 70, sets and exits
 m500ctl.py --watch --mod scrolllock    # live control from the keyboard
+m500ctl.py --list-presets              # presets saved in the GUI
+m500ctl.py --preset "Chill evening"    # apply one (other flags override it)
 ```
+
+![Keyboard tab: lighting shortcuts and the special-key layer](docs/screenshot-keys.png)
 
 ![Sound tab: audio effect settings and auto music mode](docs/screenshot-sound.png)
 
@@ -99,6 +109,7 @@ Open **Help / About** in the app, or `help.html`, for the full manual.
 ~/m500venv/bin/python tests/test_audio.py        # plays a tone, captures it back
 ~/m500venv/bin/python tests/test_app_audio.py    # full GUI (needs a display)
 ~/m500venv/bin/python tests/test_auto_music.py   # auto music mode, previews, tray
+~/m500venv/bin/python tests/test_presets.py      # presets + special-key bindings
 ~/m500venv/bin/python tests/test_cli.py          # m500ctl flags + engine parity
 ```
 

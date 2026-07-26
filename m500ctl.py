@@ -182,7 +182,11 @@ def main():
     ap.add_argument("--restore", action="store_true", help="steady @ 100 and exit")
     ap.add_argument("--save", action="store_true",
                     help="commit the current look to the keyboard's NVRAM")
+    ap.add_argument("--preset", metavar="NAME",
+                    help="start from a preset saved in the GUI (other flags override it)")
     ap.add_argument("--list", action="store_true", help="list effects and exit")
+    ap.add_argument("--list-presets", action="store_true",
+                    help="list the presets saved in the GUI and exit")
     ap.add_argument("--about", action="store_true",
                     help="version and what every file in this folder does")
     ap.add_argument("--version", action="version",
@@ -194,11 +198,42 @@ def main():
     if args.about:
         print_about(); return
 
+    presets = core.load_config().get("presets") or []
+    if args.list_presets:
+        if not presets:
+            print("no presets saved yet — add one with '+ Add' on the GUI's Lighting tab.")
+        for p in presets:
+            print(f"{p['name']:<20} effect={p.get('effect')} brightness={p.get('level')} "
+                  f"min={p.get('floor')} speed={p.get('speed')}")
+        return
+
+    preset = None
+    if args.preset:
+        preset = core.find_preset(presets, args.preset)
+        if preset is None:
+            die(f"no preset named {args.preset!r}. Saved: "
+                + (", ".join(p["name"] for p in presets) or "(none)"))
+    # A preset supplies the base; anything you also typed on the command line wins.
+    given = {a.split("=", 1)[0].lstrip("-").replace("-", "_") for a in sys.argv[1:]
+             if a.startswith("--")}
+    def pick(flag, value, key=None):
+        key = key or flag
+        if preset and flag not in given and key in preset:
+            return preset[key]
+        return value
+
     clamp = lambda v, lo, hi: max(lo, min(hi, v))
-    speed = clamp(args.speed, SPEED_MIN, SPEED_MAX)
-    fade  = clamp(args.fade, SPEED_MIN, SPEED_MAX)
-    level = BRIGHT_MAX if args.brightness is None else clamp(args.brightness, 0, BRIGHT_MAX)
-    floor = clamp(args.floor, 0, level)
+    speed = clamp(int(pick("speed", args.speed)), SPEED_MIN, SPEED_MAX)
+    fade  = clamp(int(pick("fade", args.fade, "react_fade")), SPEED_MIN, SPEED_MAX)
+    level = clamp(int(pick("brightness",
+                           BRIGHT_MAX if args.brightness is None else args.brightness,
+                           "level")), 0, BRIGHT_MAX)
+    floor = clamp(int(pick("floor", args.floor)), 0, level)
+
+    if preset and "effect" not in given and not args.morse and not args.effect:
+        args.effect = preset.get("effect")
+        if args.effect == "morse" and preset.get("morse_text"):
+            args.morse = preset["morse_text"]
 
     if args.morse:
         effect = "morse"
@@ -233,8 +268,13 @@ def main():
     state.effect, state.speed, state.level = effect, speed, level
     state.floor, state.react_fade = floor, fade
     state.morse_text = args.morse or ""
-    state.overlay = bool(args.keystroke_max)
-    state.audio_gain = clamp(args.gain, 1, 40)
+    state.overlay = bool(args.keystroke_max) or bool(preset and preset.get("overlay")
+                                                     and "keystroke_max" not in given)
+    state.audio_gain = clamp(int(pick("gain", args.gain, "audio_gain")), 1, 40)
+    if preset:
+        for f in ("react_max", "audio_smooth", "audio_hp", "audio_lp"):
+            if f in preset:
+                setattr(state, f, preset[f])
 
     audio = None
     if effect == "audio":

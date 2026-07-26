@@ -83,6 +83,7 @@
   <a href="#auto">Auto music mode</a>
   <a href="#reactive">Reactive &amp; overlay</a>
   <a href="#learn">Keyboard control</a>
+  <a href="#presets">Presets &amp; special keys</a>
   <a href="#tray">Tray</a>
   <a href="#save">Save &amp; startup</a>
   <a href="#cli">Command line</a>
@@ -141,9 +142,9 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hi
   <b>Minimize to tray</b>, <b>Quit</b>) stay visible whichever tab you're on.</p>
   <table>
     <tr><th>Tab</th><th>What's on it</th></tr>
-    <tr><td><b>Lighting</b></td><td>The effect list with a <b>waveform strip</b> per effect, and the sliders that shape them: Brightness, Minimum, Speed / fade, plus the Reactive peak and fade.</td></tr>
+    <tr><td><b>Lighting</b></td><td>The effect list with a <b>waveform strip</b> per effect, the sliders that shape them (Brightness, Minimum, Speed / fade, Reactive peak and fade), and your <a href="#presets">presets</a>.</td></tr>
     <tr><td><b>Sound</b></td><td>Everything for the <a href="#effects">audio effect</a> — gain, smoothing, high/low-pass, live level meter — and <a href="#auto">auto music mode</a>.</td></tr>
-    <tr><td><b>Keyboard</b></td><td><a href="#learn">Learn</a> a key or chord for six actions, and the keystroke monitor that shows exactly what your keyboard reports.</td></tr>
+    <tr><td><b>Keyboard</b></td><td><a href="#learn">Learn</a> a key or chord for six lighting actions, the <a href="#presets">special-key (media) layer</a>, and the keystroke monitor that shows exactly what your keyboard reports.</td></tr>
     <tr><td><b>Startup &amp; tray</b></td><td><a href="#save">Run at login</a> and the <a href="#tray">system-tray</a> options, each with a note on what it actually does.</td></tr>
   </table>
   <table>
@@ -242,8 +243,65 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hi
   <div class="note">If <b>Learn</b> says <i>no keyboard access</i>, you're not in the <code>input</code> group yet — see <a href="#setup">setup</a>, then re-launch.</div>
 </section>
 
+<section id="presets">
+  <h2><span class="n">7</span> Presets &amp; special keys</h2>
+
+  <h3>Presets — save a look, recall it in one click</h3>
+  <p>A <b>preset</b> is a named snapshot of everything that shapes the light: the effect,
+  brightness, minimum, speed, the reactive peak and fade, the audio gain/smoothing/filters,
+  the keystroke overlay and the Morse text. It does <i>not</i> capture window, tray or key
+  binding settings.</p>
+  <ul>
+    <li><b>+ Add</b> (Lighting tab) names the current look and saves it. Re-using a name
+      offers to replace it.</li>
+    <li><b>Apply</b>, or a double-click, puts a preset back — every slider follows.</li>
+    <li><b>Update</b> rewrites the selected preset from whatever is live now.</li>
+    <li><b>Delete</b> removes it, and any key pointed at it falls back to doing nothing.</li>
+  </ul>
+  <p>Presets are saved in <code>settings.json</code>, appear in the <b>tray icon's menu</b>
+  (so you can change the look without opening the window) and can be applied from a script:</p>
+<pre><code>m500ctl.py --list-presets              # what's saved
+m500ctl.py --preset "Chill evening"    # apply it
+m500ctl.py --preset "Chill evening" --brightness 40   # …with an override</code></pre>
+
+  <h3>Special keys — the media layer, doing whatever you want</h3>
+  <p>The Keyboard tab has a Learn row for each of the six media keys: <b>skip back</b>,
+  <b>play / pause</b>, <b>skip forward</b>, <b>mute</b>, <b>volume up</b> and
+  <b>volume down</b>. Click <b>Learn</b>, press the key (hold the special-key combo if that's
+  how your layer produces it), and the code it really sends is captured — then choose from the
+  dropdown what it should do:</p>
+  <table>
+    <tr><th>Choice</th><th>Effect</th></tr>
+    <tr><td><code>(nothing)</code></td><td>The key is ignored by this app. Use this if your desktop already handles it — otherwise the key fires twice.</td></tr>
+    <tr><td><b>Lighting: …</b></td><td>The same six actions as the shortcut list: next/previous effect, faster/slower, brighter/dimmer.</td></tr>
+    <tr><td><b>Preset: …</b></td><td>Applies that preset. This is the quick way to flip between looks from the keyboard.</td></tr>
+    <tr><td><b>Media: …</b></td><td>Actually performs the media action, listed below.</td></tr>
+  </table>
+  <table>
+    <tr><th>Media action</th><th>What it runs</th></tr>
+    <tr><td><code>media:playpause</code></td><td>Media: play / pause</td></tr>
+    <tr><td><code>media:next</code></td><td>Media: next track</td></tr>
+    <tr><td><code>media:prev</code></td><td>Media: previous track</td></tr>
+    <tr><td><code>media:mute</code></td><td>Media: mute (toggle)</td></tr>
+    <tr><td><code>media:volup</code></td><td>Media: volume up</td></tr>
+    <tr><td><code>media:voldown</code></td><td>Media: volume down</td></tr>
+  </table>
+  <p class="muted">Volume and mute go through <code>pactl</code> (always there with
+  PulseAudio/PipeWire). Play/pause and track skipping use <code>playerctl</code> if it's
+  installed, otherwise they talk straight to the first MPRIS player on the session bus via
+  <code>gdbus</code> — so they work with no extra packages, as long as a player is running.
+  If nothing is playing you'll see <i>"no media player is running"</i> in the status bar.</p>
+  <div class="note"><b>Nothing is grabbed.</b> This app only <i>reads</i> <code>/dev/input</code>;
+  it never swallows a key. Your media keys keep doing whatever the desktop already does with
+  them — which is exactly why an action of <code>(nothing)</code> is the right choice for keys
+  your desktop already handles.</div>
+  <p class="muted">A key or chord drives one thing at a time: learning a code that's already
+  bound elsewhere releases the old binding, and it's shown as <i>(unbound)</i> again. Special
+  keys fire on the initial press only, so holding one doesn't skip ten tracks.</p>
+</section>
+
 <section id="tray">
-  <h2><span class="n">7</span> System tray</h2>
+  <h2><span class="n">8</span> System tray</h2>
   <p>The controller can live in the panel instead of on your desktop. The tray icon's menu has
   <b>Show</b> (double-click does the same) and <b>Quit</b>; while it's hidden the effects,
   auto music mode and key bindings all keep running.</p>
@@ -262,7 +320,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hi
 </section>
 
 <section id="save">
-  <h2><span class="n">8</span> Save &amp; run at startup</h2>
+  <h2><span class="n">9</span> Save &amp; run at startup</h2>
   <h3>Save to keyboard</h3>
   <p><b>Save to keyboard</b> commits the current setting to onboard NVRAM. Note the board can only
   persist a <i>static</i> look (a solid level or hardware breathe) — software animations run only
@@ -281,7 +339,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hi
 </section>
 
 <section id="cli">
-  <h2><span class="n">9</span> Command-line reference (<code>m500ctl.py</code>)</h2>
+  <h2><span class="n">10</span> Command-line reference (<code>m500ctl.py</code>)</h2>
   <p>The CLI runs the <i>same</i> engine as the GUI (<code>m500core.py</code>), so every effect,
   the 1–100 speed scale and the brightness floor behave identically — it's just the no-window
   way in, for scripts, login items and terminals.</p>
@@ -316,13 +374,28 @@ m500ctl.py --brightness 100 --save           # persist to the board</code></pre>
 </section>
 
 <section id="files">
-  <h2><span class="n">10</span> Files &amp; About</h2>
-  <p>Apex M500 Backlight Controller <b>v2.2</b>. The same list is in the app under
+  <h2><span class="n">11</span> Files &amp; About</h2>
+  <p>Apex M500 Backlight Controller <b>v2.3</b>. The same list is in the app under
   <b>Help / About</b> (with your live paths) and from <code>m500ctl.py --about</code>, so you can
   check what a file is without leaving what you're doing.</p>
   <table>
     <tr><th>File</th><th>What it does</th></tr>
-    <tr><td><code>m500core.py</code></td><td>THE ENGINE, shared by both programs: HID protocol, the effect waveforms, the animation loop, the evdev key reader, desktop-audio capture and the preview sampler. No user interface, so it can be tested headlessly.</td></tr>\n    <tr><td><code>m500gui.py</code></td><td>THE APP — the window only: tabs, sliders, effect list with previews, learn panel, tray and Help/About. Drives the keyboard through m500core. Launch it with run-gui.sh.</td></tr>\n    <tr><td><code>m500ctl.py</code></td><td>The same engine without a window: set an effect, brightness, floor or speed from a terminal or a script, run audio/reactive modes headlessly, or use --watch for live control. m500ctl.py --list explains the flags.</td></tr>\n    <tr><td><code>run-gui.sh</code></td><td>Launcher. Picks the ~/m500venv python and re-runs under the &#x27;input&#x27; group so /dev/input is readable (Learn + reactive). Pass --tray to start hidden.</td></tr>\n    <tr><td><code>help.html</code></td><td>The full manual — every control, effect, permission fix and troubleshooting step. Opened by the &#x27;Open full manual&#x27; button in Help/About.</td></tr>\n    <tr><td><code>README.md</code></td><td>Repository front page: what the tool is, how to install and run it.</td></tr>\n    <tr><td><code>CHANGELOG.md</code></td><td>What changed in each version, newest first, with the reasoning behind the bigger changes.</td></tr>\n    <tr><td><code>tests/test_effects.py</code></td><td>Headless checks of the effect waveform generator (shape, timing, bounds). No keyboard or sound needed.</td></tr>\n    <tr><td><code>tests/test_audio.py</code></td><td>Plays a tone, captures it back through an isolated null sink and asserts the DSP + engine + animator drive the light correctly, via a fake HID device.</td></tr>\n    <tr><td><code>tests/test_app_audio.py</code></td><td>The same, end-to-end through the real GUI (needs a display). Uses a temp settings file so your config is never touched.</td></tr>\n    <tr><td><code>tests/test_auto_music.py</code></td><td>Auto music mode (switch, hold, revert, manual override), the waveform previews and the tray options — logic plus a live-audio pass.</td></tr>\n    <tr><td><code>tests/test_cli.py</code></td><td>m500ctl.py: its flags, its parity with the engine, and that Ctrl-C restores the light. Runs against a fake device, so no keyboard needed.</td></tr>\n    <tr><td><code>m500-startup.sh  (generated, not in git)</code></td><td>Written by &#x27;Generate startup script&#x27;: a login launcher whose header documents the one-time udev + input-group setup. Safe to regenerate any time.</td></tr>\n    <tr><td><code>m500-backlight.desktop  (generated, not in git)</code></td><td>XDG autostart entry written by &#x27;Install run-at-login&#x27;; a copy is placed in ~/.config/autostart/ to start the controller when you log in.</td></tr>\n    <tr><td><code>~/.config/m500-backlight/settings.json</code></td><td>Your saved settings (effect, sliders, key bindings, tray and auto-music options). Delete it to reset the app to defaults.</td></tr>
+    <tr><td><code>m500core.py</code></td><td>THE ENGINE, shared by both programs: HID protocol, the effect waveforms, the animation loop, the evdev key reader, desktop-audio capture and the preview sampler. No user interface, so it can be tested headlessly.</td></tr>
+    <tr><td><code>m500gui.py</code></td><td>THE APP — the window only: tabs, sliders, effect list with previews, learn panel, tray and Help/About. Drives the keyboard through m500core. Launch it with run-gui.sh.</td></tr>
+    <tr><td><code>m500ctl.py</code></td><td>The same engine without a window: set an effect, brightness, floor or speed from a terminal or a script, run audio/reactive modes headlessly, or use --watch for live control. m500ctl.py --list explains the flags.</td></tr>
+    <tr><td><code>run-gui.sh</code></td><td>Launcher. Picks the ~/m500venv python and re-runs under the &#x27;input&#x27; group so /dev/input is readable (Learn + reactive). Pass --tray to start hidden.</td></tr>
+    <tr><td><code>help.html</code></td><td>The full manual — every control, effect, permission fix and troubleshooting step. Opened by the &#x27;Open full manual&#x27; button in Help/About.</td></tr>
+    <tr><td><code>README.md</code></td><td>Repository front page: what the tool is, how to install and run it.</td></tr>
+    <tr><td><code>CHANGELOG.md</code></td><td>What changed in each version, newest first, with the reasoning behind the bigger changes.</td></tr>
+    <tr><td><code>tests/test_effects.py</code></td><td>Headless checks of the effect waveform generator (shape, timing, bounds). No keyboard or sound needed.</td></tr>
+    <tr><td><code>tests/test_audio.py</code></td><td>Plays a tone, captures it back through an isolated null sink and asserts the DSP + engine + animator drive the light correctly, via a fake HID device.</td></tr>
+    <tr><td><code>tests/test_app_audio.py</code></td><td>The same, end-to-end through the real GUI (needs a display). Uses a temp settings file so your config is never touched.</td></tr>
+    <tr><td><code>tests/test_auto_music.py</code></td><td>Auto music mode (switch, hold, revert, manual override), the waveform previews and the tray options — logic plus a live-audio pass.</td></tr>
+    <tr><td><code>tests/test_presets.py</code></td><td>Presets (save / apply / update / delete / persist) and the special-key layer: learning, dispatch to lighting, presets and media, and no autorepeat bursts.</td></tr>
+    <tr><td><code>tests/test_cli.py</code></td><td>m500ctl.py: its flags, its parity with the engine, and that Ctrl-C restores the light. Runs against a fake device, so no keyboard needed.</td></tr>
+    <tr><td><code>m500-startup.sh  (generated, not in git)</code></td><td>Written by &#x27;Generate startup script&#x27;: a login launcher whose header documents the one-time udev + input-group setup. Safe to regenerate any time.</td></tr>
+    <tr><td><code>m500-backlight.desktop  (generated, not in git)</code></td><td>XDG autostart entry written by &#x27;Install run-at-login&#x27;; a copy is placed in ~/.config/autostart/ to start the controller when you log in.</td></tr>
+    <tr><td><code>~/.config/m500-backlight/settings.json</code></td><td>Your saved settings (effect, sliders, key bindings, tray and auto-music options). Delete it to reset the app to defaults.</td></tr>
   </table>
   <p class="muted">Two programs, one engine: <code>m500core.py</code> holds the protocol, the
   effect waveforms and the animation loop; <code>m500gui.py</code> and <code>m500ctl.py</code>
@@ -331,7 +404,7 @@ m500ctl.py --brightness 100 --save           # persist to the board</code></pre>
 </section>
 
 <section id="trouble">
-  <h2><span class="n">11</span> Troubleshooting</h2>
+  <h2><span class="n">12</span> Troubleshooting</h2>
   <table>
     <tr><th>Symptom</th><th>Fix</th></tr>
     <tr><td><b>"Apex M500 not found"</b> / permission denied on <code>/dev/hidrawN</code></td>
@@ -350,13 +423,19 @@ m500ctl.py --brightness 100 --save           # persist to the board</code></pre>
       <td>Raise <b>Trigger level</b> above the level you see during those noises, and raise <b>Switch back after quiet</b> so short sounds don't flip it back and forth.</td></tr>
     <tr><td><b>Tray options say a package is needed</b></td>
       <td><code>~/m500venv/bin/pip install pystray pillow</code>, then restart the app.</td></tr>
+    <tr><td><b>A special key does its media job twice</b></td>
+      <td>Your desktop already handles that key and so does this app. Set that key's action to <code>(nothing)</code>, or pick a lighting/preset action instead.</td></tr>
+    <tr><td><b>Play/pause does nothing</b></td>
+      <td>Nothing on the session bus is playing. Start a player (or <code>sudo apt install playerctl</code> for wider support) — the status bar says <i>no media player is running</i> when that's the cause.</td></tr>
+    <tr><td><b>A learned key stopped working</b></td>
+      <td>A code drives one thing at a time: learning it somewhere else released the old binding, which now shows <i>(unbound)</i>. Also check <b>Enable keyboard control</b> is still ticked.</td></tr>
     <tr><td><b>Started in the tray but no icon</b></td>
       <td>Your panel has no system-tray area — Cinnamon: right-click the panel → <i>Applets</i> → add <b>System Tray</b>. Meanwhile, relaunch without <code>--tray</code> to get the window back.</td></tr>
   </table>
 </section>
 
 <footer>
-  Apex M500 Backlight Controller v2.2 · Linux HID tool · effects rendered at 60&nbsp;FPS, volatile by default.<br>
+  Apex M500 Backlight Controller v2.3 · Linux HID tool · effects rendered at 60&nbsp;FPS, volatile by default.<br>
   This manual is opened from the app's <b>Help / About</b> button; the file list in it is generated from the app's own memo.
 </footer>
 

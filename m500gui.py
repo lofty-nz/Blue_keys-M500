@@ -31,7 +31,7 @@ import time
 import webbrowser
 
 import tkinter as tk
-from tkinter import ttk, messagebox, scrolledtext
+from tkinter import ttk, messagebox, scrolledtext, simpledialog
 
 import m500core as core
 from m500core import (
@@ -59,6 +59,20 @@ AUTO_POLL_MS = 250 # how often auto music mode checks the captured loudness
 BRIGHT_STEP = 10   # global brightness increment per keyboard press
 SPEED_STEP  = 5    # speed increment per keyboard faster/slower press (1..100 scale)
 
+# The M500's special-key (media) layer. Each slot is learned like any other
+# chord, then pointed at whatever you want it to do.
+SPECIAL_KEYS = [("skip_back",  "⏮ Skip back"),
+                ("play_pause", "⏯ Play / pause"),
+                ("skip_fwd",   "⏭ Skip forward"),
+                ("mute",       "🔇 Mute"),
+                ("vol_up",     "🔊 Volume up"),
+                ("vol_down",   "🔉 Volume down")]
+# What a learned key can be pointed at: nothing, a lighting action, a preset
+# (added at runtime) or a media command.
+ACTION_NONE  = "(nothing)"
+LIGHT_ACTIONS = [("act:" + a, "Lighting: " + t.strip()) for a, t in ACTIONS]
+PRESET_PREFIX = "Preset: "
+
 
 def _tray_image():
     """A small keyboard-ish icon for the system tray."""
@@ -80,6 +94,9 @@ class App:
         self.held = set()                  # keycodes currently pressed (for chord match)
         self.tray = None                   # pystray Icon when minimized to tray
         self.audio = AudioEngine(self.state)   # desktop-audio capture engine
+        self.presets = []                  # [{name, effect, level, …}] saved looks
+        # slot -> {"chord": [codes], "action": id}; the media/special-key layer
+        self.special = {slot: {"chord": [], "action": ""} for slot, _ in SPECIAL_KEYS}
         # Auto music mode bookkeeping
         self._auto_engaged = False         # True while *we* forced the audio effect
         self._auto_prev = None             # effect to restore once it goes quiet
@@ -129,8 +146,8 @@ class App:
                             "Add user to 'input' group (or newgrp input) & re-launch.")
         else:
             self.refresh_status()
-        self.root.after(30, self.poll_keys)
-        self.root.after(AUTO_POLL_MS, self.poll_auto_music)
+        self._poll_job = self.root.after(30, self.poll_keys)
+        self._auto_job = self.root.after(AUTO_POLL_MS, self.poll_auto_music)
         self.root.after(0, self._fit_window)
         self.schedule_waves()
 
@@ -143,12 +160,14 @@ class App:
     # over a button bar and the status line, so every panel fits on screen
     # instead of one tall column you have to scroll.
     def _build_ui(self):
-        outer = ttk.Frame(self.root)
-        outer.pack(fill="both", expand=True)
-
+        # Pack the status line and buttons FIRST: with pack(), whatever is packed
+        # earlier keeps its space when the window is short, and those two must
+        # never be the things that get squeezed.
         self.status = ttk.Label(self.root, text="", relief="sunken", anchor="w")
         self.status.pack(side="bottom", fill="x")
         self._build_buttonbar(self.root).pack(side="bottom", fill="x", padx=6, pady=4)
+        outer = ttk.Frame(self.root)
+        outer.pack(side="top", fill="both", expand=True)
 
         nb = ttk.Notebook(outer)
         nb.pack(fill="both", expand=True, padx=6, pady=(6, 0))
@@ -234,7 +253,27 @@ class App:
                                        self.state.react_fade)
         ttk.Label(rf, text="Select 'reactive', or tick '+ keystroke → max'\n"
                            "beside any effect to layer it on top.",
-                  justify="left").grid(row=4, column=0, sticky="w", padx=8, pady=(2, 6))
+                  justify="left").grid(row=4, column=0, sticky="w", padx=8, pady=(2, 4))
+
+        # Presets — a named snapshot of the whole look, recallable from here, a
+        # learned key or the tray menu.
+        pf = ttk.LabelFrame(right, text="Presets")
+        pf.grid(row=2, column=0, sticky="new", **pad)
+        self.preset_list = tk.Listbox(pf, height=5, width=30, exportselection=False)
+        self.preset_list.grid(row=0, column=0, columnspan=4, sticky="ew", padx=8, pady=(6, 4))
+        self.preset_list.bind("<Double-Button-1>", lambda _e: self.on_preset_apply())
+        ttk.Button(pf, text="+ Add", width=7, command=self.on_preset_add)\
+            .grid(row=1, column=0, padx=(8, 2), pady=(0, 6))
+        ttk.Button(pf, text="Apply", width=7, command=self.on_preset_apply)\
+            .grid(row=1, column=1, padx=2, pady=(0, 6))
+        ttk.Button(pf, text="Update", width=7, command=self.on_preset_update)\
+            .grid(row=1, column=2, padx=2, pady=(0, 6))
+        ttk.Button(pf, text="Delete", width=7, command=self.on_preset_delete)\
+            .grid(row=1, column=3, padx=(2, 8), pady=(0, 6))
+        ttk.Label(pf, justify="left", text=(
+            "+ Add saves the current look; double-click to apply.\n"
+            "Presets can be bound to a special key (Keyboard tab)."))\
+            .grid(row=2, column=0, columnspan=4, sticky="w", padx=8, pady=(0, 6))
         return tab
 
     def _tab_sound(self, parent):
@@ -301,7 +340,7 @@ class App:
         ttk.Checkbutton(kf, text="Enable keyboard control", variable=self.kb_enabled)\
             .grid(row=0, column=0, columnspan=2, sticky="w", padx=8, pady=4)
 
-        lf = ttk.Frame(kf)
+        lf = ttk.LabelFrame(kf, text="Lighting shortcuts")
         lf.grid(row=1, column=0, sticky="nw", padx=4, pady=4)
         self.learn_labels, self.learn_btns, self.learn_text = {}, {}, {}
         for i, (act, txt) in enumerate(ACTIONS):
@@ -317,12 +356,41 @@ class App:
             "Click Learn, then hold the whole combo (e.g. Ctrl+Up) for ~1.5s.\n"
             "The M500's special key sends nothing itself — it changes what the\n"
             "other keys report — so Learn binds the codes that actually arrive."))\
-            .grid(row=len(ACTIONS), column=0, columnspan=2, sticky="w", padx=4, pady=(6, 0))
+            .grid(row=len(ACTIONS), column=0, columnspan=2, sticky="w", padx=4, pady=(6, 4))
+
+        # Special keys: learn the media layer, then choose what each one does —
+        # a lighting action, one of your presets, or the media command itself.
+        sf = ttk.LabelFrame(kf, text="Special keys (media layer)")
+        sf.grid(row=2, column=0, sticky="nw", padx=4, pady=(0, 4))
+        self.special_btns, self.special_labels, self.special_action_vars = {}, {}, {}
+        self.special_boxes, self.special_text = {}, {}
+        for i, (slot, txt) in enumerate(SPECIAL_KEYS):
+            b = ttk.Button(sf, text="Learn: " + txt, width=23,
+                           command=lambda s=slot: self.start_learn("sp:" + s))
+            b.grid(row=i, column=0, padx=4, pady=2)
+            self.special_btns[slot] = b
+            self.special_text[slot] = "Learn: " + txt
+            lbl = ttk.Label(sf, text="(unbound)", width=14)
+            lbl.grid(row=i, column=1, sticky="w", padx=6, pady=2)
+            self.special_labels[slot] = lbl
+            var = tk.StringVar(value=ACTION_NONE)
+            box = ttk.Combobox(sf, textvariable=var, width=24, state="readonly")
+            box.grid(row=i, column=2, sticky="w", padx=6, pady=2)
+            box.bind("<<ComboboxSelected>>", lambda _e, s=slot: self.on_special_action(s))
+            self.special_action_vars[slot] = var
+            self.special_boxes[slot] = box
+        ttk.Label(sf, justify="left", text=(
+            "Learn the key, then pick what it does. Leave an action on "
+            f"'{ACTION_NONE}'\nif your desktop already handles that key — otherwise it "
+            "fires twice."))\
+            .grid(row=len(SPECIAL_KEYS), column=0, columnspan=3, sticky="w",
+                  padx=4, pady=(6, 4))
+        self.refresh_action_choices()
 
         mf = ttk.LabelFrame(kf, text="Keystroke monitor")
-        mf.grid(row=1, column=1, sticky="nsew", padx=4, pady=4)
+        mf.grid(row=1, column=1, rowspan=2, sticky="nsew", padx=4, pady=4)
         kf.columnconfigure(1, weight=1)
-        kf.rowconfigure(1, weight=1)
+        kf.rowconfigure(2, weight=1)
         self.monitor_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(mf, text="Show keys as I press them",
                         variable=self.monitor_var, command=self.on_monitor_toggle)\
@@ -394,13 +462,23 @@ class App:
         return bar
 
     def _fit_window(self):
-        """Size the window to whatever the tabs need, capped to the screen."""
+        """Size the window to the LARGEST tab, capped to the screen.
+
+        Sizing to whichever tab happens to be showing leaves the others clipped
+        (and squeezes the button bar), so measure them all once at startup."""
+        w = h = 0
+        current = self.nb.select()
+        for tab in self.nb.tabs():
+            self.nb.select(tab)
+            self.root.update_idletasks()
+            w = max(w, self.root.winfo_reqwidth())
+            h = max(h, self.root.winfo_reqheight())
+        self.nb.select(current)
         self.root.update_idletasks()
-        w, h = self.root.winfo_reqwidth(), self.root.winfo_reqheight()
-        max_w = self.root.winfo_screenwidth() - 80
-        max_h = self.root.winfo_screenheight() - 120
-        self.root.geometry(f"{min(w, max_w)}x{min(h, max_h)}")
-        self.root.minsize(min(w, max_w), min(h, max_h))
+        w = min(w + 4, self.root.winfo_screenwidth() - 80)
+        h = min(h + 4, self.root.winfo_screenheight() - 120)
+        self.root.geometry(f"{w}x{h}")
+        self.root.minsize(w, h)
 
     # -- widget callbacks --
     def on_effect(self, *_):
@@ -503,7 +581,7 @@ class App:
                 self.auto_lbl.config(text=f"level {lvl:5.1f} / trigger {thresh}  —  {tail}")
         except Exception as e:                    # a poll must never kill the loop
             print("auto music error:", repr(e), file=sys.stderr)
-        self.root.after(AUTO_POLL_MS, self.poll_auto_music)
+        self._auto_job = self.root.after(AUTO_POLL_MS, self.poll_auto_music)
 
     # -- waveform previews --
     def schedule_waves(self, *_):
@@ -833,6 +911,10 @@ fi
             "audio_lp": int(self.audio_lp.get()),
             "combine": {e: bool(v.get()) for e, v in self.combine_vars.items()},
             "bindings": {a: [int(x) for x in c] for a, c in self.bindings.items()},
+            "presets": self.presets,
+            "special": {slot: {"chord": [int(x) for x in b["chord"]],
+                               "action": b["action"]}
+                        for slot, b in self.special.items()},
             "kb_enabled": bool(self.kb_enabled.get()),
             "tray": bool(self.tray_var.get()),
             "start_tray": bool(self.start_tray_var.get()),
@@ -893,6 +975,15 @@ fi
             for a, c in self.bindings.items():
                 if a in self.learn_labels:
                     self.learn_labels[a].config(text=self._chord_label(c))
+            # saved looks + the special-key layer
+            self.presets = [p for p in (s.get("presets") or []) if p.get("name")]
+            for slot, b in (s.get("special") or {}).items():
+                if slot in self.special:
+                    chord = b.get("chord") or []
+                    self.special[slot] = {"chord": sorted(int(x) for x in chord),
+                                          "action": b.get("action") or ""}
+            self.refresh_presets()
+            self.sync_special_widgets()
             if "kb_enabled" in s:
                 self.kb_enabled.set(bool(s["kb_enabled"]))
             if s.get("tray") and TRAY_OK:
@@ -929,6 +1020,16 @@ fi
 
     def on_quit(self):
         self.save_settings()
+        # Stop the repeating timers before the window goes away, so Tk doesn't
+        # fire a callback into a destroyed interpreter.
+        for job in (getattr(self, "_poll_job", None), getattr(self, "_auto_job", None),
+                    getattr(self, "_wave_job", None)):
+            if job is not None:
+                try:
+                    self.root.after_cancel(job)
+                except Exception:
+                    pass
+        self._poll_job = self._auto_job = self._wave_job = None
         self.state.stop = True
         self.kb_stop.set()
         self.audio.stop()
@@ -991,11 +1092,18 @@ fi
     def _start_tray(self):
         if self.tray is not None:
             return
-        menu = pystray.Menu(
-            pystray.MenuItem("Show", lambda *_: self.root.after(0, self._show_from_tray),
-                             default=True),
-            pystray.MenuItem("Quit", lambda *_: self.root.after(0, self.on_quit)),
-        )
+        items = [pystray.MenuItem("Show",
+                                  lambda *_: self.root.after(0, self._show_from_tray),
+                                  default=True)]
+        if self.presets:                      # apply a saved look without un-hiding
+            items.append(pystray.Menu.SEPARATOR)
+            for p in self.presets:
+                items.append(pystray.MenuItem(
+                    p["name"],
+                    lambda *_a, n=p["name"]: self.root.after(0, self.on_preset_apply, n)))
+            items.append(pystray.Menu.SEPARATOR)
+        items.append(pystray.MenuItem("Quit", lambda *_: self.root.after(0, self.on_quit)))
+        menu = pystray.Menu(*items)
         self.tray = pystray.Icon("m500", _tray_image(), "Apex M500 backlight", menu)
         threading.Thread(target=self.tray.run, daemon=True).start()
 
@@ -1013,8 +1121,136 @@ fi
                 pass
             self.tray = None
 
+    # -- presets --
+    def refresh_presets(self):
+        """Repaint the preset list and every dropdown that can point at one."""
+        sel = self.preset_list.curselection()
+        keep = self.preset_list.get(sel[0]) if sel else None
+        self.preset_list.delete(0, "end")
+        for p in self.presets:
+            self.preset_list.insert("end", p["name"])
+        if keep is not None:
+            names = [p["name"] for p in self.presets]
+            if keep in names:
+                self.preset_list.selection_set(names.index(keep))
+        self.refresh_action_choices()
+
+    def _selected_preset(self):
+        sel = self.preset_list.curselection()
+        return self.presets[sel[0]] if sel else None
+
+    def on_preset_add(self):
+        """+ : save the current look under a name the user picks."""
+        name = simpledialog.askstring("New preset", "Name for the current look:",
+                                      parent=self.root)
+        if name is None:
+            return
+        name = name.strip()
+        if not name:
+            self.set_status("preset needs a name")
+            return
+        if core.find_preset(self.presets, name):
+            if not messagebox.askyesno("Preset exists",
+                                       f"Replace the preset '{name}' with the current look?"):
+                return
+            self.presets = [p for p in self.presets if p["name"] != name]
+        self.presets.append(core.preset_from_state(self.state, name))
+        self.refresh_presets()
+        self.save_settings()
+        self.set_status(f"saved preset '{name}'")
+
+    def on_preset_apply(self, name=None):
+        p = core.find_preset(self.presets, name) if name else self._selected_preset()
+        if p is None:
+            self.set_status("pick a preset in the list first")
+            return
+        self._cancel_auto()                   # a preset is a deliberate choice
+        core.apply_preset_to_state(self.state, p)
+        self.widgets_from_state()
+        self._sync_audio_engine()
+        self.save_settings()
+        self.set_status(f"applied preset '{p['name']}'")
+
+    def on_preset_update(self):
+        p = self._selected_preset()
+        if p is None:
+            self.set_status("pick a preset in the list first")
+            return
+        i = self.presets.index(p)
+        self.presets[i] = core.preset_from_state(self.state, p["name"])
+        self.save_settings()
+        self.set_status(f"preset '{p['name']}' now holds the current look")
+
+    def on_preset_delete(self):
+        p = self._selected_preset()
+        if p is None:
+            self.set_status("pick a preset in the list first")
+            return
+        if not messagebox.askyesno("Delete preset", f"Delete the preset '{p['name']}'?"):
+            return
+        self.presets.remove(p)
+        # Any special key pointing at it falls back to doing nothing.
+        for slot, b in self.special.items():
+            if b["action"] == "preset:" + p["name"]:
+                b["action"] = ""
+        self.refresh_presets()
+        self.sync_special_widgets()
+        self.save_settings()
+        self.set_status(f"deleted preset '{p['name']}'")
+
+    def widgets_from_state(self):
+        """Push the live State back into the widgets (after applying a preset)."""
+        with self.state.lock:
+            s = self.state
+            eff, lvl, fl, sp = s.effect, s.level, s.floor, s.speed
+            rmax, rfade, ov = s.react_max, s.react_fade, s.overlay
+            ag, asm, ahp, alp = s.audio_gain, s.audio_smooth, s.audio_hp, s.audio_lp
+            morse = s.morse_text
+        self.effect_var.set(eff)
+        self.bright.set(lvl); self.floor.set(fl); self.speed.set(sp)
+        self.react_max.set(rmax); self.react_fade.set(rfade)
+        self.audio_gain.set(ag); self.audio_smooth.set(asm)
+        self.audio_hp.set(ahp); self.audio_lp.set(alp)
+        if eff in self.combine_vars:
+            self.combine_vars[eff].set(bool(ov))
+        self.morse_entry.delete(0, "end"); self.morse_entry.insert(0, morse or "")
+        self._update_effects_toggle()
+        self.schedule_waves()
+        self.refresh_status()
+
+    # -- action choices (what a learned key can do) --
+    def action_choices(self):
+        """(id, label) for everything a special key can be pointed at."""
+        out = [("", ACTION_NONE)] + list(LIGHT_ACTIONS)
+        out += [("preset:" + p["name"], PRESET_PREFIX + p["name"]) for p in self.presets]
+        out += list(core.MEDIA_ACTIONS.items())
+        return out
+
+    def refresh_action_choices(self):
+        choices = self.action_choices()
+        labels = [lbl for _i, lbl in choices]
+        self._action_label = {i: lbl for i, lbl in choices}
+        self._action_id = {lbl: i for i, lbl in choices}
+        for slot, box in getattr(self, "special_boxes", {}).items():
+            box["values"] = labels
+            cur = self.special[slot]["action"]
+            self.special_action_vars[slot].set(self._action_label.get(cur, ACTION_NONE))
+
+    def on_special_action(self, slot):
+        label = self.special_action_vars[slot].get()
+        self.special[slot]["action"] = self._action_id.get(label, "")
+        self.save_settings()
+        self.set_status(f"{dict(SPECIAL_KEYS)[slot]} → {label}")
+
+    def sync_special_widgets(self):
+        for slot, b in self.special.items():
+            if slot in self.special_labels:
+                self.special_labels[slot].config(text=self._chord_label(b["chord"]))
+        self.refresh_action_choices()
+
     # -- keyboard learn / control --
-    def start_learn(self, action):
+    def start_learn(self, target):
+        """target: a built-in action id, or 'sp:<slot>' for a special key."""
         if not self.kb_ok:
             messagebox.showwarning("No keyboard access",
                                    "Can't read /dev/input.\nAdd yourself to the 'input' "
@@ -1022,34 +1258,74 @@ fi
             return
         if self.learn_action is not None:
             return                          # already learning
-        self.learn_action = action
+        self.learn_action = target
         self.learn_chord = set()
-        self.learn_btns[action].config(text="push & hold 1.5s…")
-        self.set_status(f"LEARNING '{action}': push & HOLD the whole combo (e.g. Ctrl+Up) "
-                        f"for 1.5 seconds…")
+        if target.startswith("sp:"):
+            self.special_btns[target[3:]].config(text="press it now…")
+            what = dict(SPECIAL_KEYS)[target[3:]]
+        else:
+            self.learn_btns[target].config(text="push & hold 1.5s…")
+            what = target
+        self.set_status(f"LEARNING '{what}': push & HOLD the key or combo for 1.5 seconds…")
         self.root.after(1500, self.finish_learn)
 
     def _chord_label(self, codes):
         return " + ".join(KEY_NAMES.get(c, f"code {c}") for c in codes) or "(unbound)"
 
-    def finish_learn(self):
-        act = self.learn_action
-        if act is None:
-            return
-        self.learn_action = None
-        self.learn_btns[act].config(text=self.learn_text[act])
-        chord = sorted(self.learn_chord)
-        if not chord:
-            self.set_status(f"'{act}': no keys detected — hold the combo during the window, "
-                            f"or check keyboard permissions.")
-            return
-        for a, c in list(self.bindings.items()):    # keep each chord mapped to one action
-            if set(c) == set(chord) and a != act:
+    def _unbind_chord(self, chord, keep=None):
+        """A chord drives exactly one thing — drop it from anywhere else."""
+        cs = set(chord)
+        for a, c in list(self.bindings.items()):
+            if set(c) == cs and a != keep:
                 del self.bindings[a]
                 self.learn_labels[a].config(text="(unbound)")
-        self.bindings[act] = chord
-        self.learn_labels[act].config(text=self._chord_label(chord))
-        self.set_status(f"bound '{act}' -> {self._chord_label(chord)}")
+        for slot, b in self.special.items():
+            if set(b["chord"]) == cs and ("sp:" + slot) != keep:
+                b["chord"] = []
+                self.special_labels[slot].config(text="(unbound)")
+
+    def finish_learn(self):
+        target = self.learn_action
+        if target is None:
+            return
+        self.learn_action = None
+        is_special = target.startswith("sp:")
+        slot = target[3:] if is_special else None
+        if is_special:
+            self.special_btns[slot].config(text=self.special_text[slot])
+        else:
+            self.learn_btns[target].config(text=self.learn_text[target])
+        chord = sorted(self.learn_chord)
+        if not chord:
+            self.set_status("no keys detected — hold the key during the window, "
+                            "or check keyboard permissions.")
+            return
+        self._unbind_chord(chord, keep=target)
+        label = self._chord_label(chord)
+        if is_special:
+            self.special[slot]["chord"] = chord
+            self.special_labels[slot].config(text=label)
+            act = self._action_label.get(self.special[slot]["action"], ACTION_NONE)
+            self.set_status(f"{dict(SPECIAL_KEYS)[slot]} = {label}  →  {act}"
+                            + ("   (now pick what it should do)"
+                               if act == ACTION_NONE else ""))
+        else:
+            self.bindings[target] = chord
+            self.learn_labels[target].config(text=label)
+            self.set_status(f"bound '{target}' -> {label}")
+        self.save_settings()
+
+    def run_action(self, action):
+        """Dispatch a bound action id: lighting, preset or media."""
+        if not action:
+            return
+        if action.startswith("act:"):
+            self.do_action(action[4:])
+        elif action.startswith("preset:"):
+            self.on_preset_apply(action.split(":", 1)[1])
+        elif action.startswith("media:"):
+            ok, msg = core.media_action(action)
+            self.set_status(msg if ok else "media: " + msg)
 
     def do_action(self, action):
         if action in ("prev", "next"):
@@ -1110,19 +1386,27 @@ fi
                         self.state.energy = float(self.state.react_max)
                 # live control: fire a binding when its full chord is held. On ties,
                 # the most specific (largest) chord wins so Ctrl+Up beats a bare Up.
+                # Media keys shouldn't autorepeat into a burst of track skips, so
+                # special-key bindings only fire on the initial press.
                 if self.kb_enabled.get() and value in (1, 2):
-                    best = None
+                    best, best_len = None, -1
                     for act, chord in self.bindings.items():
                         cs = set(chord)
-                        if code in cs and cs <= self.held:
-                            if best is None or len(chord) > len(self.bindings[best]):
-                                best = act
+                        if code in cs and cs <= self.held and len(chord) > best_len:
+                            best, best_len = "act:" + act, len(chord)
+                    if value == 1:
+                        for slot, b in self.special.items():
+                            cs, chord = set(b["chord"]), b["chord"]
+                            if not chord or not b["action"]:
+                                continue
+                            if code in cs and cs <= self.held and len(chord) > best_len:
+                                best, best_len = b["action"], len(chord)
                     if best is not None:
-                        self.do_action(best)
+                        self.run_action(best)
         except queue.Empty:
             pass
         self._update_audio_meter()
-        self.root.after(30, self.poll_keys)
+        self._poll_job = self.root.after(30, self.poll_keys)
 
     def _update_audio_meter(self):
         with self.state.lock:
