@@ -3,6 +3,31 @@
 Newest first. Versions are the `APP_VERSION` in `m500core.py`, shown in Help / About
 and by `m500ctl.py --version`.
 
+## 3.0-dev — cross-platform structure, Windows backend (unreleased)
+
+**Everything OS-specific now lives in `m500platform.py`** behind one interface:
+settings location, keyboard events, audio capture, media keys and run-at-login.
+`m500core` calls that interface and nothing else in the codebase names an OS. The
+Linux implementation is the code that has always shipped, moved rather than
+rewritten — the full suite still passes.
+
+**A Windows backend** written against the same interface: a `WH_KEYBOARD_LL` hook
+for key events (ignoring our own synthesised keys via `LLKHF_INJECTED`, so a bound
+media key can't retrigger itself), WASAPI loopback capture via PyAudioWPatch,
+`VK_MEDIA_*` synthesis for media actions, `%APPDATA%` for settings, and the HKCU
+Run key for autostart. Plus `run-gui.bat`.
+
+**None of the Windows paths have been run on Windows** — see [WINDOWS.md](WINDOWS.md)
+for what to test first and the known gaps (key codes don't transfer between OSes;
+the CLI's `--watch` still assumes evdev codes).
+
+**Tests:** `tests/test_platform.py` checks both backends expose the same interface,
+that the Linux one really captures audio and keys here, and that the Windows one
+fails with a message rather than an exception when its APIs are absent — as far as
+Linux can verify it. Fixed one real bug it found: the Windows key-source guard only
+wrapped the `import`, so touching `ctypes.WinDLL` off-Windows raised instead of
+degrading.
+
 ## 2.3 — presets and the special-key layer
 
 **Presets.** `+ Add` on the Lighting tab names the current look — effect, brightness,

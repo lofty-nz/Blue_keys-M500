@@ -71,9 +71,9 @@ def learn(app, root, target, *codes):
 def main():
     # Don't open the real keyboard: this test feeds its own events, and a real
     # reader would mix whatever is being typed on the machine into the chords.
-    # m500gui imported the name directly, so patch it there — patching only
-    # m500core would leave the App calling the real one.
-    C.find_kbd_events = M.find_kbd_events = lambda: []
+    # The App calls core.open_key_source by attribute, so patching it here is
+    # enough (unlike a name m500gui imported directly).
+    C.open_key_source = lambda q, stop: C.platform.KeySource(False, "stubbed for test")
 
     root = tk.Tk(); root.withdraw()
     app = M.App(root, RecDev())

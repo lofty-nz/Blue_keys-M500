@@ -17,6 +17,7 @@ import tkinter as tk
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import m500core as C
+import m500platform as P
 import m500gui as M
 
 # Never touch the user's real settings file.
@@ -176,7 +177,7 @@ def test_live():
                           f"sink_name={NULL_SINK}",
                           f"sink_properties=device.description={NULL_SINK}"],
                          capture_output=True, text=True).stdout.strip()
-    C.default_monitor = lambda: NULL_SINK + ".monitor"
+    P.default_monitor = lambda: NULL_SINK + ".monitor"
     root = tk.Tk(); root.withdraw()
     app = M.App(root, RecDev())
     pump(root, 0.2)

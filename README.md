@@ -40,7 +40,9 @@ effects, speed scale and brightness floor the GUI does — they can't drift apar
 
 ## Requirements
 
-- Linux with `hidraw` (tested on Linux Mint / Cinnamon)
+- Linux with `hidraw` (tested on Linux Mint / Cinnamon). A Windows backend exists
+  on the `windows-port` branch but has not yet been run on Windows — see
+  [WINDOWS.md](WINDOWS.md)
 - Python 3 + Tk — `sudo apt install python3-tk`
 - `hid` (hidapi) — the only required Python dep
 - Optional: `pystray` + `pillow` for the tray, `pulseaudio-utils` (`parec`) for audio modes
@@ -95,6 +97,7 @@ Open **Help / About** in the app, or `help.html`, for the full manual.
 
 | Path | What it is |
 |------|------------|
+| `m500platform.py` | The only file that knows which OS you're on: settings path, key events, audio capture, media keys, autostart |
 | `m500core.py` | The engine: HID protocol, effect waveforms, animation loop, evdev reader, audio capture. No UI, so it tests headlessly. |
 | `m500gui.py` | The window only — tabs, sliders, previews, tray, Help/About |
 | `m500ctl.py` | The same engine from a terminal or a script |
@@ -109,6 +112,7 @@ Open **Help / About** in the app, or `help.html`, for the full manual.
 ~/m500venv/bin/python tests/test_audio.py        # plays a tone, captures it back
 ~/m500venv/bin/python tests/test_app_audio.py    # full GUI (needs a display)
 ~/m500venv/bin/python tests/test_auto_music.py   # auto music mode, previews, tray
+~/m500venv/bin/python tests/test_platform.py     # the OS abstraction, both backends
 ~/m500venv/bin/python tests/test_presets.py      # presets + special-key bindings
 ~/m500venv/bin/python tests/test_cli.py          # m500ctl flags + engine parity
 ```

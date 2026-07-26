@@ -68,23 +68,12 @@ def open_device():
 
 
 def key_events(state):
-    """Yield (code, value) from every keyboard node; die with a useful message
-    if /dev/input isn't readable."""
+    """Yield (code, value) key events, dying with a useful message if the OS
+    won't give us any."""
     q, stop = queue.Queue(), threading.Event()
-    files, names, errs = [], {}, []
-    for path in core.find_kbd_events():
-        try:
-            f = open(path, "rb", buffering=0)
-            files.append(f)
-            names[f] = path
-        except OSError as e:
-            errs.append(f"{path}: {e}")
-    if not files:
-        die("could not read any keyboard node: " + ("; ".join(errs) or "none found") +
-            "\nAdd yourself to the 'input' group (sudo usermod -aG input $USER), "
-            "then re-login.")
-    threading.Thread(target=core.kb_reader, args=(files, names, q, stop),
-                     daemon=True).start()
+    src = core.open_key_source(q, stop)
+    if not src.ok:
+        die("could not read the keyboard: " + src.error + "\n" + core.key_help())
     try:
         while not state.stop:
             try:

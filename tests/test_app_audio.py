@@ -13,6 +13,7 @@ import tkinter as tk
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import m500core as C
+import m500platform as P
 import m500gui as M
 
 # Isolate tests from the user's real settings file: never read or clobber it.
@@ -96,7 +97,7 @@ def main():
 
     # Route the app's capture to an isolated null sink (immune to real audio).
     mod = make_null_sink()
-    C.default_monitor = lambda: NULL_SINK + ".monitor"
+    P.default_monitor = lambda: NULL_SINK + ".monitor"
 
     root = tk.Tk(); root.withdraw()
     dev = RecDev()

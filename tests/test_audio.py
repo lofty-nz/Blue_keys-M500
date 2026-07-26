@@ -25,6 +25,7 @@ import wave
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import m500core as M
+import m500platform as P
 
 FAILED = []
 
@@ -136,8 +137,8 @@ def remove_null_sink(mod):
 
 def test_live_capture():
     mod = make_null_sink()
-    orig = M.default_monitor
-    M.default_monitor = lambda: NULL_SINK + ".monitor"
+    orig = P.default_monitor
+    P.default_monitor = lambda: NULL_SINK + ".monitor"
     st = M.State()
     eng = M.AudioEngine(st)
     try:
@@ -174,12 +175,13 @@ def test_live_capture():
 
         eng.stop()
         time.sleep(0.3)
-        check("stop() kills parec process", eng.proc is not None and eng.proc.poll() is not None)
+        proc = getattr(eng.reader, "proc", None)
+        check("stop() kills parec process", proc is not None and proc.poll() is not None)
         with st.lock:
             check("stop() zeroes level", st.audio_level == 0.0)
     finally:
         eng.stop()
-        M.default_monitor = orig
+        P.default_monitor = orig
         remove_null_sink(mod)
 
 
@@ -198,15 +200,16 @@ def test_toggle_stress():
           f"running={eng.running()} err={err!r}")
     eng.stop()
     time.sleep(0.2)
-    check("no orphaned parec after toggling", eng.proc is None or eng.proc.poll() is not None)
+    proc = getattr(getattr(eng, "reader", None), "proc", None)
+    check("no orphaned parec after toggling", proc is None or proc.poll() is not None)
 
 
 def test_live_filter():
     """End-to-end: with a low-pass on, a real bass tone must drive the level much
     harder than a real treble tone (the engine applies the filter to captured PCM)."""
     mod = make_null_sink()
-    orig = M.default_monitor
-    M.default_monitor = lambda: NULL_SINK + ".monitor"
+    orig = P.default_monitor
+    P.default_monitor = lambda: NULL_SINK + ".monitor"
     st = M.State()
     st.audio_gain = 2                       # low, so bass doesn't clip at 1.0
     st.audio_hp = 0
@@ -240,7 +243,7 @@ def test_live_filter():
               f"treble={treble:.3f} bass={bass:.3f}")
     finally:
         eng.stop()
-        M.default_monitor = orig
+        P.default_monitor = orig
         remove_null_sink(mod)
 
 
@@ -249,8 +252,8 @@ def test_bad_monitor(monkey):
     (parec may or may not fall back to a default device; either way the app stays
     healthy — that's the invariant we assert, not an exact level.)"""
     st = M.State()
-    orig = M.default_monitor
-    M.default_monitor = lambda: "this_device_does_not_exist_xyz.monitor"
+    orig = P.default_monitor
+    P.default_monitor = lambda: "this_device_does_not_exist_xyz.monitor"
     try:
         eng = M.AudioEngine(st)
         eng.start()               # must not raise
@@ -261,7 +264,7 @@ def test_bad_monitor(monkey):
         with st.lock:
             check("bogus monitor: level reset to 0 after stop", st.audio_level == 0.0)
     finally:
-        M.default_monitor = orig
+        P.default_monitor = orig
 
 
 # ---------------------------------------------------------------- animator map

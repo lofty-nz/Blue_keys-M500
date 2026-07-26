@@ -12,17 +12,14 @@ is only needed for the audio modes.
 """
 
 import array
-import glob
 import json
 import math
-import os
 import random
-import select
-import struct
-import subprocess
 import sys
 import threading
 import time
+
+import m500platform as platform
 
 # ---------------------------------------------------------------- HID protocol
 VID, PID          = 0x1038, 0x1607
@@ -46,8 +43,7 @@ HW_EFFECTS = {"solid"}
 def effect_kind(effect):
     return "HW" if effect in HW_EFFECTS else "SW"
 
-CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".config", "m500-backlight",
-                           "settings.json")
+CONFIG_FILE = platform.current.config_path()
 
 # ---------------------------------------------------------------- presets
 # A preset is a named snapshot of the look. These are the fields it captures —
@@ -96,61 +92,20 @@ MEDIA_ACTIONS = {
     "media:volup":     "Media: volume up",
     "media:voldown":   "Media: volume down",
 }
-_MPRIS_METHOD = {"media:playpause": "PlayPause", "media:next": "Next",
-                 "media:prev": "Previous"}
-_VOLUME_ARG = {"media:mute": ("set-sink-mute", "toggle"),
-               "media:volup": ("set-sink-volume", "+5%"),
-               "media:voldown": ("set-sink-volume", "-5%")}
-
-
-def _run(cmd, timeout=3):
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-        return r.returncode == 0, (r.stdout or r.stderr).strip()
-    except FileNotFoundError:
-        return False, f"{cmd[0]} not found"
-    except Exception as e:
-        return False, str(e)
-
-
-def mpris_players():
-    """Bus names of MPRIS-capable players currently running."""
-    ok, out = _run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus",
-                    "--object-path", "/org/freedesktop/DBus",
-                    "--method", "org.freedesktop.DBus.ListNames"])
-    if not ok:
-        return []
-    return sorted({n.strip().strip("'\",[]() ")
-                   for n in out.replace("(", "").replace(")", "").split(",")
-                   if "org.mpris.MediaPlayer2." in n})
 
 
 def media_action(action):
-    """Run a media action. Returns (ok, message-for-the-status-bar)."""
-    if action in _VOLUME_ARG:
-        sub, arg = _VOLUME_ARG[action]
-        ok, msg = _run(["pactl", sub, "@DEFAULT_SINK@", arg])
-        return ok, (MEDIA_ACTIONS[action] if ok else f"volume failed: {msg}")
-    if action in _MPRIS_METHOD:
-        if _run(["playerctl", "--version"])[0]:
-            verb = {"media:playpause": "play-pause", "media:next": "next",
-                    "media:prev": "previous"}[action]
-            ok, msg = _run(["playerctl", verb])
-            if ok:
-                return True, MEDIA_ACTIONS[action]
-        players = mpris_players()
-        if not players:
-            return False, "no media player is running (or install playerctl)"
-        ok, msg = _run(["gdbus", "call", "--session", "--dest", players[0],
-                        "--object-path", "/org/mpris/MediaPlayer2",
-                        "--method", "org.mpris.MediaPlayer2.Player." + _MPRIS_METHOD[action]])
-        short = players[0].rsplit(".", 1)[-1]
-        return ok, (f"{MEDIA_ACTIONS[action]} → {short}" if ok else f"media failed: {msg}")
-    return False, f"unknown media action: {action}"
+    """Run a media action on whatever OS we're on. Returns (ok, status message)."""
+    if action not in MEDIA_ACTIONS:
+        return False, f"unknown media action: {action}"
+    ok, detail = platform.current.media(action)
+    label = MEDIA_ACTIONS[action]
+    return ok, (f"{label} {detail}".strip() if ok else detail)
+
 
 # ---------------------------------------------------------------- about / files
 APP_NAME    = "Apex M500 Backlight Controller"
-APP_VERSION = "2.3"
+APP_VERSION = "3.0-dev"
 ABOUT_BLURB = (
     "Drives the blue backlight of a SteelSeries Apex M500 over raw HID: effects "
     "rendered in software frame-by-frame with live waveform previews, a brightness "
@@ -168,6 +123,10 @@ FILE_MEMO = [
      "THE ENGINE, shared by both programs: HID protocol, the effect waveforms, the "
      "animation loop, the evdev key reader, desktop-audio capture and the preview "
      "sampler. No user interface, so it can be tested headlessly."),
+    ("m500platform.py",
+     "The only file that knows which OS you're on: settings location, keyboard "
+     "events, audio capture, media keys and run-at-login, with a Linux and a "
+     "Windows implementation behind one interface."),
     ("m500gui.py",
      "THE APP — the window only: tabs, sliders, effect list with previews, learn "
      "panel, tray and Help/About. Drives the keyboard through m500core. Launch it "
@@ -176,14 +135,18 @@ FILE_MEMO = [
      "The same engine without a window: set an effect, brightness, floor or speed "
      "from a terminal or a script, run audio/reactive modes headlessly, or use "
      "--watch for live control. m500ctl.py --list explains the flags."),
-    ("run-gui.sh",
-     "Launcher. Picks the ~/m500venv python and re-runs under the 'input' group so "
-     "/dev/input is readable (Learn + reactive). Pass --tray to start hidden."),
+    ("run-gui.sh  /  run-gui.bat",
+     "Launchers. The .sh picks the ~/m500venv python and re-runs under the 'input' "
+     "group so /dev/input is readable; the .bat is the Windows equivalent. Pass "
+     "--tray to start hidden."),
     ("help.html",
      "The full manual — every control, effect, permission fix and troubleshooting "
      "step. Opened by the 'Open full manual' button in Help/About."),
     ("README.md",
      "Repository front page: what the tool is, how to install and run it."),
+    ("WINDOWS.md",
+     "Status of the Windows port: what is implemented, what has never been run on "
+     "Windows, and the order to test it in."),
     ("CHANGELOG.md",
      "What changed in each version, newest first, with the reasoning behind the "
      "bigger changes."),
@@ -199,6 +162,10 @@ FILE_MEMO = [
     ("tests/test_auto_music.py",
      "Auto music mode (switch, hold, revert, manual override), the waveform "
      "previews and the tray options — logic plus a live-audio pass."),
+    ("tests/test_platform.py",
+     "The OS abstraction: both backends expose the same interface, the Linux one "
+     "really captures audio and keys here, and the Windows one fails with a "
+     "message rather than an exception when its APIs are absent."),
     ("tests/test_presets.py",
      "Presets (save / apply / update / delete / persist) and the special-key layer: "
      "learning, dispatch to lighting, presets and media, and no autorepeat bursts."),
@@ -518,67 +485,23 @@ def _animate_once(dev, state):
                 time.sleep(interval)
                 elapsed += interval * 1000.0
 
-# ---------------------------------------------------------------- evdev reader
-_EV_FMT, EV_KEY = "llHHi", 0x01
-_EV_SIZE = struct.calcsize(_EV_FMT)
-
-# Linux input-event key codes -> friendly names (common subset, for the monitor).
-KEY_NAMES = {
-    1: "Esc", 2: "1", 3: "2", 4: "3", 5: "4", 6: "5", 7: "6", 8: "7", 9: "8",
-    10: "9", 11: "0", 12: "-", 13: "=", 14: "Backspace", 15: "Tab", 16: "Q",
-    17: "W", 18: "E", 19: "R", 20: "T", 21: "Y", 22: "U", 23: "I", 24: "O",
-    25: "P", 26: "[", 27: "]", 28: "Enter", 29: "L-Ctrl", 30: "A", 31: "S",
-    32: "D", 33: "F", 34: "G", 35: "H", 36: "J", 37: "K", 38: "L", 39: ";",
-    40: "'", 41: "`", 42: "L-Shift", 43: "\\", 44: "Z", 45: "X", 46: "C",
-    47: "V", 48: "B", 49: "N", 50: "M", 51: ",", 52: ".", 53: "/",
-    54: "R-Shift", 55: "KP-*", 56: "L-Alt", 57: "Space", 58: "CapsLock",
-    59: "F1", 60: "F2", 61: "F3", 62: "F4", 63: "F5", 64: "F6", 65: "F7",
-    66: "F8", 67: "F9", 68: "F10", 69: "NumLock", 70: "ScrollLock",
-    71: "KP-7", 72: "KP-8", 73: "KP-9", 74: "KP--", 75: "KP-4", 76: "KP-5",
-    77: "KP-6", 78: "KP-+", 79: "KP-1", 80: "KP-2", 81: "KP-3", 82: "KP-0",
-    83: "KP-.", 87: "F11", 88: "F12", 96: "KP-Enter", 97: "R-Ctrl",
-    98: "KP-/", 100: "R-Alt", 102: "Home", 103: "Up", 104: "PageUp",
-    105: "Left", 106: "Right", 107: "End", 108: "Down", 109: "PageDown",
-    110: "Insert", 111: "Delete", 113: "Mute", 114: "Vol-Down",
-    115: "Vol-Up", 116: "Power", 119: "Pause", 125: "L-Meta", 126: "R-Meta",
-    127: "Menu", 163: "NextTrack", 164: "Play/Pause", 165: "PrevTrack",
-    166: "Stop",
-}
+# ---------------------------------------------------------------- keyboard input
+# The reader itself is OS-specific (evdev vs a Windows hook) and lives in
+# m500platform; from here up it's one queue of (code, value, source) events.
+KEY_NAMES = platform.current.key_names()
 _EV_VALUE_NAMES = {0: "up", 1: "down", 2: "repeat"}
 
 
-def find_kbd_events():
-    """Return ALL SteelSeries keyboard event nodes (M500 exposes two); fall back
-    to every keyboard node so we don't miss whichever one carries the keys."""
-    ss = []
-    for p in glob.glob("/dev/input/by-id/*-event-kbd"):
-        if any(k in p.lower() for k in ("steelseries", "apex", "m500")):
-            ss.append(os.path.realpath(p))
-    if not ss:
-        ss = [os.path.realpath(p) for p in glob.glob("/dev/input/by-id/*-event-kbd")]
-    return sorted(set(ss))
+def open_key_source(q, stop_event):
+    """Start streaming key events onto `q`. Returns a KeySource whose .ok says
+    whether we got one and whose .error explains why not."""
+    return platform.current.open_keys(q, stop_event)
 
 
-def kb_reader(files, names, q, stop_event):
-    """Background: push (code, value, node) key events from any open file onto q.
-    `node` is the short device-node label so the monitor can show which of the
-    keyboard's event nodes emitted each key (the M500 exposes two)."""
-    try:
-        while not stop_event.is_set():
-            r, _, _ = select.select(files, [], [], 0.2)
-            for f in r:
-                data = f.read(_EV_SIZE)
-                if not data or len(data) < _EV_SIZE:
-                    continue
-                _s, _us, etype, code, value = struct.unpack(_EV_FMT, data)
-                if etype == EV_KEY:
-                    q.put((code, value, names.get(f, "?")))
-    finally:
-        for f in files:
-            try:
-                f.close()
-            except Exception:
-                pass
+def key_help():
+    """One line on how to fix missing keyboard access on this OS."""
+    return platform.current.input_help
+
 
 # ---------------------------------------------------------------- desktop audio
 AUDIO_RATE = 22050                        # mono capture rate (plenty for loudness)
@@ -586,16 +509,9 @@ AUTO_DETECT_SMOOTH = 70                   # envelope smoothing used for music de
 
 
 def default_monitor():
-    """Name of the default sink's .monitor source (what 'desktop audio' plays to).
-    Falls back to PulseAudio's @DEFAULT_MONITOR@ token if we can't resolve it."""
-    try:
-        sink = subprocess.run(["pactl", "get-default-sink"],
-                              capture_output=True, text=True, timeout=2).stdout.strip()
-        if sink:
-            return sink + ".monitor"
-    except Exception:
-        pass
-    return "@DEFAULT_MONITOR@"
+    """Linux only: the default sink's .monitor source. Kept as a name the audio
+    tests can patch to point capture at an isolated null sink."""
+    return platform.default_monitor()
 
 
 def pcm_to_samples(pcm_bytes):
@@ -664,13 +580,15 @@ def envelope_step(level, inst, smooth, attack=0.6):
 
 
 class AudioEngine:
-    """Captures desktop audio via `parec` and maintains a smoothed 0..1 loudness
-    level on the shared State. Start/stop is idempotent; failures degrade to
-    level 0 and an error string the UI can surface."""
+    """Captures desktop audio and maintains a smoothed 0..1 loudness level on the
+    shared State. The capture itself comes from m500platform (parec on Linux,
+    WASAPI loopback on Windows); everything above it is the same on both.
+    Start/stop is idempotent; failures degrade to level 0 and an error string the
+    UI can surface."""
 
     def __init__(self, state):
         self.state = state
-        self.proc = None
+        self.reader = None
         self.thread = None
         self.stop_flag = threading.Event()
 
@@ -688,10 +606,10 @@ class AudioEngine:
 
     def stop(self):
         self.stop_flag.set()
-        p = self.proc
-        if p is not None:
+        r = self.reader
+        if r is not None:
             try:
-                p.terminate()
+                r.close()
             except Exception:
                 pass
         with self.state.lock:
@@ -702,19 +620,10 @@ class AudioEngine:
         return self.thread is not None and self.thread.is_alive()
 
     def _run(self):
-        mon = default_monitor()
-        cmd = ["parec", "--format=s16le", "--rate=%d" % AUDIO_RATE,
-               "--channels=1", "--latency-msec=30", "-d", mon]
-        try:
-            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                                         stderr=subprocess.DEVNULL)
-        except FileNotFoundError:
+        self.reader = platform.current.open_audio(AUDIO_RATE)
+        if self.reader.error:
             with self.state.lock:
-                self.state.audio_err = "parec not found — install pulseaudio-utils"
-            return
-        except Exception as e:
-            with self.state.lock:
-                self.state.audio_err = "audio start failed: %s" % e
+                self.state.audio_err = self.reader.error
             return
         with self.state.lock:
             self.state.audio_err = ""
@@ -724,7 +633,7 @@ class AudioEngine:
         fst = {}                                   # IIR filter memory across chunks
         try:
             while not self.stop_flag.is_set():
-                data = self.proc.stdout.read(chunk)
+                data = self.reader.read(chunk)
                 if not data or len(data) < 2:
                     break
                 with self.state.lock:
@@ -743,10 +652,13 @@ class AudioEngine:
                     self.state.audio_raw = raw
         finally:
             try:
-                self.proc.terminate()
+                self.reader.close()
             except Exception:
                 pass
+            err = getattr(self.reader, "error", "")
             with self.state.lock:
+                if err:
+                    self.state.audio_err = err
                 self.state.audio_level = 0.0
                 self.state.audio_raw = 0.0
 

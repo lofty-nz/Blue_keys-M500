@@ -39,7 +39,7 @@ from m500core import (
     AUDIO_RATE, BRIGHT_MAX, CYCLE, KEY_NAMES, SPEED_MIN, SPEED_MAX,
     WAVE_H, WAVE_SECS, WAVE_W,
     AudioEngine, Device, State,
-    animate, effect_kind, find_kbd_events, kb_reader, load_config, wave_samples,
+    animate, effect_kind, load_config, wave_samples,
 )
 
 # Optional system-tray support (pip install pystray pillow). Degrades gracefully.
@@ -111,28 +111,14 @@ class App:
         self.wave_canvases = {}                # effect -> preview strip
         self._build_ui()
 
-        # evdev: open all keyboard nodes up front so permission errors show now.
+        # Keyboard events (evdev on Linux, a low-level hook on Windows) — opened
+        # up front so a permissions problem shows immediately, not on first use.
         self.kb_queue = queue.Queue()
         self.kb_stop = threading.Event()
-        self.kb_files = []
-        self.kb_names = {}                 # file object -> short node label
-        errs = []
-        nodes = find_kbd_events()
-        for path in nodes:
-            try:
-                f = open(path, "rb", buffering=0)
-                self.kb_files.append(f)
-                self.kb_names[f] = os.path.basename(path)
-            except OSError as e:
-                errs.append(f"{os.path.basename(path)}: {e}")
-        self.kb_ok = bool(self.kb_files)
-        if self.kb_ok:
-            threading.Thread(target=kb_reader,
-                             args=(self.kb_files, self.kb_names, self.kb_queue, self.kb_stop),
-                             daemon=True).start()
-        else:
-            print("keyboard input unavailable:", "; ".join(errs) or "no node found",
-                  file=sys.stderr)
+        self.keys = core.open_key_source(self.kb_queue, self.kb_stop)
+        self.kb_ok = self.keys.ok
+        if not self.kb_ok:
+            print("keyboard input unavailable:", self.keys.error, file=sys.stderr)
 
         # animator thread
         self.anim = threading.Thread(target=animate, args=(self.dev, self.state), daemon=True)
@@ -143,7 +129,7 @@ class App:
 
         if not self.kb_ok:
             self.set_status("no keyboard access — Learn/reactive disabled. "
-                            "Add user to 'input' group (or newgrp input) & re-launch.")
+                            + core.key_help())
         else:
             self.refresh_status()
         self._poll_job = self.root.after(30, self.poll_keys)
@@ -860,39 +846,25 @@ fi
         self.set_status(f"generated {os.path.basename(p['script'])}")
 
     def on_install_autostart(self):
+        """Register the app to start with the session — the mechanism is
+        OS-specific (XDG autostart entry / registry Run key), so the platform
+        layer owns it."""
         try:
-            p = self._write_startup_script()
-            # Honour "Start minimized in tray" at login too, not just on manual runs.
-            tray_arg = " --tray" if self.start_tray_var.get() else ""
-            desktop = (
-                "[Desktop Entry]\n"
-                "Type=Application\n"
-                "Name=Apex M500 Backlight\n"
-                "Comment=SteelSeries Apex M500 backlight controller\n"
-                f"Exec=bash \"{p['script']}\"{tray_arg}\n"
-                "Icon=input-keyboard\n"
-                "Terminal=false\n"
-                "X-GNOME-Autostart-enabled=true\n"
-                "Categories=Utility;\n"
-            )
-            with open(p["desktop"], "w") as f:
-                f.write(desktop)
-            autostart_dir = os.path.join(os.path.expanduser("~"), ".config", "autostart")
-            os.makedirs(autostart_dir, exist_ok=True)
-            dst = os.path.join(autostart_dir, "m500-backlight.desktop")
-            with open(dst, "w") as f:
-                f.write(desktop)
-        except OSError as e:
+            if core.platform.current.name == "linux":
+                launcher = self._write_startup_script()["script"]
+            else:
+                launcher = os.path.abspath(__file__)
+            where, how = core.platform.current.install_autostart(
+                launcher, tray=bool(self.start_tray_var.get()))
+        except Exception as e:
             messagebox.showerror("Could not install autostart", str(e))
             return
         messagebox.showinfo(
             "Run-at-login installed",
-            f"Installed autostart entry:\n{dst}\n\n"
-            f"It will launch this controller when you log in.\n"
-            f"To disable: delete that file, or untick it in Startup Applications.\n\n"
-            f"(Finish the one-time udev + input-group setup first — see the header of\n"
-            f"{p['script']} — or it won't have device/keyboard access at boot.)")
-        self.set_status(f"installed autostart -> {dst}")
+            f"Installed:\n{where}\n\n{how}\n\n"
+            f"(Finish the one-time device setup first, or it won't have access at "
+            f"boot — see Help / About.)")
+        self.set_status(f"installed autostart -> {where}")
 
     # -- persistence --
     def save_settings(self):
