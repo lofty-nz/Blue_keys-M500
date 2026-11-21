@@ -1,5 +1,11 @@
 # Blue_keys — Apex M500 MX Blue Keyboard Backlight Controller
 
+**Your keyboard, glowing to the beat.**
+
+[![Blue Keys brochure](docs/brochure-hero.jpg)](docs/Blue-Keys-M500-brochure.pdf)
+
+📄 **Brochure:** [PDF (5 pages)](docs/Blue-Keys-M500-brochure.pdf) · [one long image](docs/brochure.jpg) · [HTML source](docs/brochure.html)
+
 A native Linux controller for the **SteelSeries Apex M500**'s single-zone blue backlight.
 SteelSeries' own software is Windows-only; this talks to the keyboard directly over USB HID —
 no daemon, no root once set up.
@@ -42,12 +48,13 @@ effects, speed scale and brightness floor the GUI does — they can't drift apar
 
 - Linux with `hidraw` (tested on Linux Mint / Cinnamon)
 - Python 3 + Tk — `sudo apt install python3-tk`
-- `hid` (hidapi) — the only required Python dep
+- `hid` (hidapi) — the only required Python dep; it needs the system library: `sudo apt install libhidapi-hidraw0`
 - Optional: `pystray` + `pillow` for the tray, `pulseaudio-utils` (`parec`) for audio modes
 
 ## Install
 
 ```bash
+sudo apt install python3-tk libhidapi-hidraw0   # Tk window + the library 'hid' loads
 python3 -m venv ~/m500venv
 ~/m500venv/bin/pip install hid
 ~/m500venv/bin/pip install pystray pillow      # optional: system tray
@@ -100,6 +107,7 @@ Open **Help / About** in the app, or `help.html`, for the full manual.
 | `m500ctl.py` | The same engine from a terminal or a script |
 | `run-gui.sh` | Launcher — venv python + `input` group, passes `--tray` through |
 | `help.html` | Full manual (opened by the app's Help / About) |
+| `docs/` | Screenshots and the brochure (`brochure.html` → `render_brochure.py` → JPGs + PDF) |
 | `tests/` | Self-checks: effects, audio DSP, GUI end-to-end, auto music mode, CLI |
 
 `m500ctl.py --about` (and the app's **Help / About**) prints a one-line memo for every file.

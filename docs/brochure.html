@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue Keys brochure</title>
+<!-- Render with:  python3 docs/render_brochure.py   (brochure.jpg, brochure-hero.jpg, PDF) -->
+<style>
+  :root {
+    --bg: #05080f; --bg2: #0a1020; --panel: #0d1528; --line: #1c2a48;
+    --ink: #eef4ff; --dim: #9fb0cf; --faint: #63759a;
+    --blue: #2f8dff; --cyan: #5fd8ff; --ice: #bfeaff; --deep: #1546c9;
+    --ok: #5ee6a8; --warn: #ffb347;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    width: 1280px; margin: 0 auto; color: var(--ink);
+    font-family: "Noto Sans", "DejaVu Sans", system-ui, sans-serif; line-height: 1.5;
+    background:
+      radial-gradient(900px 600px at 78% 300px, rgba(47,141,255,.20), transparent 70%),
+      radial-gradient(700px 500px at 10% 0, rgba(95,216,255,.08), transparent 70%),
+      var(--bg);
+  }
+  .wrap { padding: 0 82px; }
+  .mono { font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace; }
+
+  /* ---------- top bar ---------- */
+  .top { display: flex; align-items: center; gap: 14px; padding: 30px 0 0; }
+  .logo { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #3aa0ff, #1546c9); box-shadow: 0 0 24px rgba(47,141,255,.7); }
+  .logo span { width: 18px; height: 18px; border-radius: 4px; border: 2.5px solid #dff3ff;
+    box-shadow: 0 0 8px #bfeaff; }
+  .brand { font-weight: 700; font-size: 19px; }
+  .ver { color: var(--dim); font-size: 15px; margin-left: 6px; }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 560px 1fr; gap: 30px; padding: 56px 0 40px; align-items: center; }
+  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 7px 16px; border-radius: 99px;
+    border: 1px solid rgba(95,216,255,.45); background: rgba(47,141,255,.10);
+    color: var(--ice); font-size: 12.5px; font-weight: 700; letter-spacing: .14em; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  h1 { font-size: 74px; line-height: 1.02; letter-spacing: -.03em; margin: 22px 0 22px; font-weight: 800; }
+  h1 .glow { background: linear-gradient(95deg, #bfeaff 0%, #5fd8ff 35%, #2f8dff 75%, #6a7dff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 22px rgba(47,141,255,.55)); }
+  .lede { font-size: 20px; color: var(--dim); max-width: 540px; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .ctas { display: flex; gap: 14px; margin: 30px 0 22px; }
+  .btn { padding: 16px 26px; border-radius: 12px; font-weight: 700; font-size: 16px; text-decoration: none; }
+  .btn.pri { color: #04101f; background: linear-gradient(135deg, #bfeaff, #3aa0ff);
+    box-shadow: 0 8px 30px rgba(47,141,255,.45); }
+  .btn.sec { color: var(--ink); background: var(--panel); border: 1px solid var(--line); }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--dim); font-size: 14.5px; }
+  .checks span::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+
+  /* keyboard art */
+  .kbd-stage { position: relative; height: 440px; }
+  .kbd-stage .halo { position: absolute; inset: 60px -40px 20px -20px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(47,141,255,.55), rgba(47,141,255,.12) 60%, transparent);
+    filter: blur(30px); }
+  .kbd { position: absolute; left: -30px; top: 70px; width: 660px; padding: 18px; border-radius: 18px;
+    background: linear-gradient(170deg, #1a1f2b, #0b0e15 60%);
+    box-shadow: 0 0 0 1px #2a3346, 0 40px 80px rgba(0,0,0,.7), 0 0 70px rgba(47,141,255,.35);
+    transform: perspective(1400px) rotateX(28deg) rotateZ(-6deg); }
+  .krow { display: flex; gap: 5px; margin-bottom: 5px; }
+  .k { height: 34px; border-radius: 5px; background: linear-gradient(#20242e, #14171e);
+    box-shadow: inset 0 -3px 0 #0a0c10, 0 0 0 1px #000;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #dff3ff; position: relative; overflow: hidden; }
+  .k::after { content: ""; position: absolute; inset: auto 0 0 0; height: 100%;
+    background: radial-gradient(ellipse at 50% 120%, rgba(47,141,255,var(--g)), transparent 70%); }
+  .k span { position: relative; z-index: 1; text-shadow: 0 0 6px rgba(95,216,255,var(--g)), 0 0 14px rgba(47,141,255,var(--g)); opacity: calc(.35 + var(--g)); }
+  .gap { width: 14px; }
+  .scope { position: absolute; right: -6px; bottom: 0; width: 330px; padding: 16px 18px 14px; border-radius: 14px;
+    background: rgba(9,15,30,.92); border: 1px solid rgba(95,216,255,.35);
+    box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 30px rgba(47,141,255,.25); }
+  .scope .lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-bottom: 8px; }
+  .scope .lab b { color: var(--cyan); letter-spacing: .1em; }
+  .scope svg { display: block; width: 100%; height: 70px; }
+
+  /* ---------- stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 18px;
+    background: linear-gradient(180deg, rgba(13,21,40,.9), rgba(10,16,32,.7)); margin: 26px 0 0; }
+  .stat { padding: 26px 28px; border-left: 1px solid var(--line); }
+  .stat:first-child { border-left: 0; }
+  .stat b { display: block; font-size: 42px; font-weight: 800; letter-spacing: -.02em;
+    background: linear-gradient(90deg, #dff3ff, #5fd8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat span { color: var(--dim); font-size: 15px; }
+
+  /* ---------- sections ---------- */
+  section { padding: 92px 0 0; }
+  .eyebrow { color: var(--cyan); font-size: 13px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  h2 { font-size: 46px; line-height: 1.1; letter-spacing: -.02em; margin: 12px 0 14px; font-weight: 800; }
+  .sub { color: var(--dim); font-size: 18.5px; max-width: 820px; }
+
+  .fx { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 36px; }
+  .fxc { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 15px; }
+  .fxc .h { display: flex; justify-content: space-between; align-items: baseline; }
+  .fxc .n { font-weight: 700; font-size: 16px; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; letter-spacing: .06em; }
+  .tag.sw { color: var(--cyan); background: rgba(95,216,255,.12); }
+  .tag.hw { color: var(--warn); background: rgba(255,179,71,.14); }
+  .fxc svg { display: block; width: 100%; height: 52px; margin: 10px 0 8px; border-radius: 8px; background: #070c18; }
+  .fxc p { color: var(--dim); font-size: 13px; line-height: 1.4; }
+  .note { color: var(--faint); font-size: 13.5px; margin-top: 14px; }
+
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+  .card { background: linear-gradient(180deg, var(--panel), #0a1122); border: 1px solid var(--line); border-radius: 18px; padding: 26px 26px 28px; }
+  .card .ic { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 22px;
+    background: rgba(47,141,255,.14); border: 1px solid rgba(95,216,255,.3); margin-bottom: 16px; }
+  .card h3 { font-size: 21px; margin-bottom: 8px; }
+  .card p { color: var(--dim); font-size: 15px; }
+  .card .viz { margin-top: 18px; height: 92px; border-radius: 10px; background: #070c18; border: 1px solid #142039; position: relative; overflow: hidden; }
+  .card .viz svg { width: 100%; height: 100%; display: block; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center; margin-top: 36px; }
+  .keys { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .km { display: grid; grid-template-columns: 58px 1fr 26px 1.25fr; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .km .cap { height: 40px; border-radius: 8px; display: grid; place-items: center; font-size: 18px;
+    background: linear-gradient(#20242e, #14171e); box-shadow: inset 0 -3px 0 #0a0c10, 0 0 14px rgba(47,141,255,.35); color: #dff3ff; }
+  .km .what { font-weight: 600; font-size: 15px; }
+  .km .arr { color: var(--cyan); font-weight: 700; }
+  .km .act { font-size: 13.5px; color: var(--ice); background: rgba(47,141,255,.12); border: 1px solid rgba(95,216,255,.25);
+    border-radius: 8px; padding: 6px 10px; }
+  ul.ticks { list-style: none; margin-top: 22px; }
+  ul.ticks li { color: var(--dim); font-size: 16px; padding-left: 28px; position: relative; margin-bottom: 12px; }
+  ul.ticks li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 800; }
+  ul.ticks b { color: var(--ink); }
+
+  .shots { display: grid; grid-template-columns: 1fr; gap: 26px; margin-top: 38px; }
+  .shots .big { width: 900px; margin: 0 auto; }
+  .win { border-radius: 14px; overflow: hidden; border: 1px solid #2a3858; background: #0d1528;
+    box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 0 40px rgba(47,141,255,.18); }
+  .win .bar { height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #141d33; font-size: 12px; color: var(--dim); }
+  .win .bar i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+  .win .bar i:nth-child(2) { background: #febc2e; } .win .bar i:nth-child(3) { background: #28c840; margin-right: 8px; }
+  .win img { display: block; width: 100%; }
+  .col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  .cap2 { color: var(--dim); font-size: 14px; margin-top: 10px; }
+  .cap2 b { color: var(--ink); }
+
+  .term { margin-top: 34px; border-radius: 16px; overflow: hidden; border: 1px solid #22314f; background: #060a14;
+    box-shadow: 0 0 40px rgba(47,141,255,.15); }
+  .term .bar { background: #0f1830; }
+  .term pre { padding: 22px 26px 24px; font-size: 15px; line-height: 1.75; color: #cfe2ff; white-space: pre; }
+  .term .p { color: var(--ok); } .term .c { color: var(--faint); } .term .o { color: var(--cyan); }
+
+  .safe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 36px; }
+  .safe div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .safe h4 { font-size: 16px; margin-bottom: 6px; }
+  .safe p { color: var(--dim); font-size: 14px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 36px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 22px 20px; }
+  .step .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+    background: linear-gradient(135deg, #bfeaff, #2f8dff); color: #04101f; margin-bottom: 12px; }
+  .step h4 { font-size: 17px; margin-bottom: 6px; }
+  .step p { color: var(--dim); font-size: 14px; }
+  .step code { display: block; margin-top: 12px; font-size: 12px; background: #060a14; border: 1px solid #1a2744; border-radius: 8px;
+    padding: 10px 12px; color: #cfe2ff; white-space: pre; overflow: hidden; }
+
+  .finale { margin: 96px 0 0; padding: 60px 64px; border-radius: 26px; text-align: center; position: relative; overflow: hidden;
+    background: radial-gradient(600px 260px at 50% 0, rgba(95,216,255,.28), transparent 70%), linear-gradient(180deg, #0f1c3a, #091226);
+    border: 1px solid rgba(95,216,255,.35); box-shadow: 0 0 80px rgba(47,141,255,.25); }
+  .finale h2 { font-size: 52px; }
+  .finale .url { text-decoration: none; display: inline-block; margin-top: 26px; padding: 16px 28px; border-radius: 14px; font-size: 19px; font-weight: 700;
+    color: #04101f; background: linear-gradient(135deg, #bfeaff, #3aa0ff); box-shadow: 0 10px 34px rgba(47,141,255,.5); }
+  .finale .small { color: var(--dim); margin-top: 18px; font-size: 15px; }
+  footer { color: var(--faint); font-size: 12.5px; text-align: center; padding: 34px 0 46px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="logo"><span></span></div>
+    <div class="brand">Blue Keys</div>
+    <div class="ver">v2.3 · for the SteelSeries Apex M500 on Linux</div>
+  </div>
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <div>
+      <div class="pill"><i></i>THE BACKLIGHT CONTROLLER LINUX NEVER HAD</div>
+      <h1>Your keyboard,<br><span class="glow">glowing to the beat.</span></h1>
+      <p class="lede">The Apex M500's blue backlight was stuck on a Windows-only app. <b>Blue Keys</b> talks to the
+        keyboard straight over USB. You get <b>16 effects</b> with live previews, a light that <b>dances to your music</b>,
+        keys that <b>flare as you type</b>, and media keys that do what you tell them.</p>
+      <div class="ctas">
+        <a class="btn pri" href="https://github.com/lofty-nz/Blue_keys-M500">Get it on GitHub →</a>
+        <a class="btn sec" href="../help.html">Read the manual</a>
+      </div>
+      <div class="checks"><span>Free &amp; MIT licensed</span><span>No root once set up</span><span>No daemon, no cloud</span><span>Window + tray + command line</span></div>
+    </div>
+    <div class="kbd-stage">
+      <div class="halo"></div>
+      <div class="kbd" id="kbd"></div>
+      <div class="scope">
+        <div class="lab"><b>● LIVE · AUDIO MODE</b><span>brightness, last 3 s</span></div>
+        <svg id="scope" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>16</b><span>lighting effects, each with a live waveform preview</span></div>
+    <div class="stat"><b>60 FPS</b><span>smooth software animation over USB</span></div>
+    <div class="stat"><b>6</b><span>media keys you can point at anything</span></div>
+    <div class="stat"><b>0</b><span>Windows machines needed. Ever.</span></div>
+  </div>
+
+  <!-- ================= EFFECTS ================= -->
+  <section>
+    <div class="eyebrow">16 effects</div>
+    <h2>See the light before you pick it.</h2>
+    <p class="sub">Every effect shows a little waveform of its brightness. These aren't drawings. Each one comes from
+      the same code that drives the LED, so the preview is exactly what your keys will do. Move a slider and every
+      preview redraws.</p>
+    <div class="fx" id="fx"></div>
+    <p class="note">Waveforms on this page were sampled from Blue Keys v2.3 itself: 4 seconds of each effect at speed 45 with a minimum of 5.
+      <b style="color:var(--warn)">HW</b> = held by the keyboard's own chip. <b style="color:var(--cyan)">SW</b> = animated by Blue Keys.</p>
+  </section>
+
+  <!-- ================= SOUND + TYPING ================= -->
+  <section>
+    <div class="eyebrow">Sound &amp; typing</div>
+    <h2>A keyboard that listens.</h2>
+    <p class="sub">Turn on a song and the keys start pulsing with it. Type and they flare. Go quiet and they settle back
+      to your favourite look by themselves.</p>
+    <div class="trio">
+      <div class="card">
+        <div class="ic">🎵</div>
+        <h3>Desktop audio mode</h3>
+        <p>The brightness follows whatever your PC is playing. Gain, smoothing and bass/treble filters let you
+          ride the kick drum or the hi-hats. A level meter shows what it hears.</p>
+        <div class="viz"><svg id="v-audio" viewBox="0 0 300 92" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="card">
+        <div class="ic">🔁</div>
+        <h3>Auto music mode</h3>
+        <p>Music starts, the light switches to audio on its own. After 10 quiet seconds (you choose) it goes
+          back to the effect you had before. Nothing to click.</p>
+        <div class="viz"><svg id="v-auto" viewBox="0 0 300 92" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="card">
+        <div class="ic">⌨️</div>
+        <h3>Reactive typing</h3>
+        <p>Every keypress pumps the light to a peak that fades away. Use it on its own, or tick
+          <i>+ keystroke</i> to layer it on top of any other effect.</p>
+        <div class="viz"><svg id="v-react" viewBox="0 0 300 92" preserveAspectRatio="none"></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SPECIAL KEYS ================= -->
+  <section>
+    <div class="split">
+      <div>
+        <div class="eyebrow">Special-key layer</div>
+        <h2>Six media keys.<br>Your rules.</h2>
+        <p class="sub">The M500's special key is invisible to Linux. It only changes what the other keys send. Blue Keys
+          <b style="color:var(--ink)">learns</b> what really arrives, then lets you point each key at whatever you like.</p>
+        <ul class="ticks">
+          <li><b>Lighting actions:</b> next effect, faster, slower, brighter, dimmer.</li>
+          <li><b>Your presets:</b> one key for "Party", another for "Chill evening".</li>
+          <li><b>Real media control:</b> volume through <span class="mono">pactl</span>, play/skip through MPRIS.</li>
+          <li><b>Nothing grabbed:</b> your desktop's own shortcuts keep working.</li>
+        </ul>
+      </div>
+      <div class="keys">
+        <div class="km"><div class="cap">⏮</div><div class="what">Skip back</div><div class="arr">→</div><div class="act">Lighting: ◀ previous effect</div></div>
+        <div class="km"><div class="cap">⏯</div><div class="what">Play / pause</div><div class="arr">→</div><div class="act">Preset: Party</div></div>
+        <div class="km"><div class="cap">⏭</div><div class="what">Skip forward</div><div class="arr">→</div><div class="act">Lighting: next effect ▶</div></div>
+        <div class="km"><div class="cap">🔇</div><div class="what">Mute</div><div class="arr">→</div><div class="act">Preset: Chill evening</div></div>
+        <div class="km"><div class="cap">🔊</div><div class="what">Volume up</div><div class="arr">→</div><div class="act">Media: volume up</div></div>
+        <div class="km"><div class="cap">🔉</div><div class="what">Volume down</div><div class="arr">→</div><div class="act">Media: volume down</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCREENSHOTS ================= -->
+  <section>
+    <div class="eyebrow">The app</div>
+    <h2>Everything in one tidy window.</h2>
+    <p class="sub">Four tabs: Lighting, Sound, Keyboard, and Startup &amp; tray. Save any look as a preset. Minimise to the
+      tray, start at login, and forget it's there.</p>
+    <div class="shots">
+      <div class="big">
+        <div class="win"><div class="bar"><i></i><i></i><i></i>Blue Keys · Lighting</div><img src="screenshot.png" alt="Lighting tab"></div>
+        <p class="cap2"><b>Lighting:</b> every effect with its live waveform, brightness, minimum and speed sliders, and presets.</p>
+      </div>
+      <div class="col">
+        <div>
+          <div class="win"><div class="bar"><i></i><i></i><i></i>Blue Keys · Sound</div><img src="screenshot-sound.png" alt="Sound tab"></div>
+          <p class="cap2"><b>Sound:</b> gain, smoothing, filters and auto music mode.</p>
+        </div>
+        <div>
+          <div class="win"><div class="bar"><i></i><i></i><i></i>Blue Keys · Keyboard</div><img src="screenshot-keys.png" alt="Keyboard tab"></div>
+          <p class="cap2"><b>Keyboard:</b> learn shortcuts and the special-key layer.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CLI ================= -->
+  <section>
+    <div class="eyebrow">For scripts &amp; tinkerers</div>
+    <h2>The same engine from a terminal.</h2>
+    <p class="sub">The window and the command line share one engine, so they always have the same effects, speeds and
+      presets. Put your keyboard in your scripts, your alarms or your build lights.</p>
+    <div class="term">
+      <div class="win" style="border:0;box-shadow:none;border-radius:0"><div class="bar"><i></i><i></i><i></i>terminal</div></div>
+<pre class="mono"><span class="p">$</span> m500ctl.py --effect pulse                       <span class="c"># animate until Ctrl-C</span>
+<span class="p">$</span> m500ctl.py --effect ramp --speed 70 --floor 15
+<span class="p">$</span> m500ctl.py --effect audio --gain 12             <span class="c"># backlight follows desktop sound</span>
+<span class="p">$</span> m500ctl.py --morse "BUILD OK"                   <span class="c"># spell it out in light</span>
+<span class="p">$</span> m500ctl.py --preset "Chill evening"
+<span class="o">set: effect=solid (HW)  brightness=70</span></pre>
+    </div>
+  </section>
+
+  <!-- ================= SAFE ================= -->
+  <section>
+    <div class="eyebrow">Built carefully</div>
+    <h2>Kind to your keyboard.</h2>
+    <div class="safe">
+      <div><h4>💾 No flash wear</h4><p>Effects run live over USB and never write the keyboard's memory 60 times a second.</p></div>
+      <div><h4>⚠️ Warns before saving</h4><p>Only "Save to keyboard" writes the onboard profile, and it asks you first.</p></div>
+      <div><h4>🔓 Nothing grabbed</h4><p>Blue Keys only reads your keys. Your desktop shortcuts keep working.</p></div>
+      <div><h4>🧪 Self-tested</h4><p>Six test suites check effects, sound, the window and the command line. No one needs to sit and watch the keys.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= INSTALL ================= -->
+  <section>
+    <div class="eyebrow">Get going</div>
+    <h2>Glowing in three steps.</h2>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h4>Get the code + Python bits</h4><p>Python 3 with Tk, plus the hidapi library.</p>
+<code class="mono">git clone https://github.com/lofty-nz/Blue_keys-M500
+sudo apt install python3-tk libhidapi-hidraw0
+python3 -m venv ~/m500venv
+~/m500venv/bin/pip install hid pystray pillow</code></div>
+      <div class="step"><div class="num">2</div><h4>Let your user reach the keyboard</h4><p>One udev rule plus the <span class="mono">input</span> group, done once. After that, no root.</p>
+<code class="mono">/etc/udev/rules.d/
+  99-steelseries-m500.rules
+sudo usermod -aG input "$USER"
+# then replug + log in again</code></div>
+      <div class="step"><div class="num">3</div><h4>Light it up</h4><p>Open the window, or start straight into the tray.</p>
+<code class="mono">./run-gui.sh
+./run-gui.sh --tray
+
+# full steps: README.md</code></div>
+    </div>
+  </section>
+
+  <div class="finale">
+    <div class="eyebrow">Free · open source · MIT</div>
+    <h2>Wake up your <span class="glow" style="background:linear-gradient(95deg,#bfeaff,#5fd8ff 40%,#2f8dff);-webkit-background-clip:text;background-clip:text;color:transparent">blue keys.</span></h2>
+    <a class="url mono" href="https://github.com/lofty-nz/Blue_keys-M500">github.com/lofty-nz/Blue_keys-M500</a>
+    <p class="small">Linux with hidraw · tested on Linux Mint / Cinnamon · SteelSeries Apex M500 (USB 1038:1607)</p>
+  </div>
+  <footer>Blue Keys is an independent open-source project and is not made or endorsed by SteelSeries.
+    "SteelSeries" and "Apex" are their trademarks, used here only to say which keyboard it works with.</footer>
+</div>
+
+<script>
+const W = {"solid":[100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],"breathe":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,7,7,10,10,12,12,12,15,15,18,18,21,21,25,25,25,28,28,32,32,36,36,36,39,39,43,43,47,47,47,52,52,56,56,60,60,63,63,63,67,67,71,71,75,75,75,78,78,81,81,84,84,84,87,87,89,89,92,92,94,94,94,95,95,97,97,98,98,98,99,99,99,99,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,99,99,99,99,99,99,99,98,98,97,97,97,97,97,96,96,94,94,94,93,93,92,92,90,90,88,88,88,86,86,84,84,82,82,82,80,80,78,78,75,75,73,73,73,70,70,68,68,65,65,65,62,62,59,59,57,57,54,54,54,51,51,48,48,45,45,45,42,42,40,40,37,37,34,34,34,31,31,29,29,26,26,26,24,24,21],"pulse":[5,5,5,5,5,5,5,5,5,5,5,5,6,6,10,10,10,14,14,14,19,19,19,24,24,30,30,30,37,37,37,43,43,43,49,49,49,56,56,62,62,62,69,69,69,74,74,74,80,80,85,85,85,89,89,89,93,93,93,96,96,98,98,98,99,99,99,100,100,100,99,99,99,98,98,96,96,96,93,93,93,89,89,89,85,85,80,80,80,75,75,75,69,69,69,62,62,56,56,56,50,50,50,43,43,43,37,37,37,30,30,24,24,24,19,19,19,14,14,14,10,10,6,6,6,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,6,6,10,10,10,14,14,14,19,19,19,24,24,30,30,30,37,37,37,43,43,43,49,49,49,56,56,62,62,62,69,69,69,74,74,74,80,80,85,85,85,89,89,89,93,93,93,96,96,98,98,98,99,99,99],"throb":[25,25,25,25,26,29,29,32,32,35,40,40,45,45,50,56,56,62,62,68,74,74,79,79,84,89,89,92,92,95,98,98,99,99,100,99,99,98,98,95,92,92,89,89,84,79,79,74,74,68,62,62,56,56,50,45,45,40,40,35,32,32,29,29,26,25,25,25,25,25,26,26,29,29,32,35,35,40,40,45,50,50,56,56,62,68,68,74,74,79,84,84,89,89,92,95,95,98,98,99,100,100,99,99,98,95,95,92,92,89,84,84,79,79,74,68,68,62,62,56,50,50,45,45,40,35,35,32,32,29,26,26,25,25,25,25,25,26,26,29,32,32,35,35,40,45,45,50,56,56,62,62,68,74,74,79,79,84,89,89,92,92,95,98,98,99,99,100,99,99,98,98,95,92,92,89,89,84,79,79,74,74,68,62,62,56,56,50,45,45,40,40,35,32,32,29,29,26,25,25],"heartbeat":[100,100,100,100,100,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],"blink":[100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5],"flicker":[90,90,90,90,44,44,44,44,81,81,79,79,24,24,24,24,11,11,11,25,25,25,25,27,27,27,66,66,66,66,31,31,56,56,56,87,87,87,66,66,66,66,91,91,97,97,70,70,63,63,27,27,90,90,90,90,90,69,69,69,34,34,34,23,23,48,48,48,54,54,54,54,65,65,62,62,62,76,76,76,76,80,80,80,81,81,81,57,57,57,57,57,78,66,73,73,80,80,83,83,29,29,92,92,41,41,41,41,41,14,14,50,50,26,26,26,26,50,50,22,22,22,100,100,45,45,45,45,45,94,94,94,94,48,48,48,48,10,10,10,10,65,65,65,96,96,96,24,59,59,19,19,19,19,85,85,85,50,50,50,50,22,22,96,96,96,96,96,96,96,96,83,83,83,83,59,59,59,59,59,59,15,55,55,55,55,87,35,35,35,35,35,47,47,67,67,67,85,85,85],"twinkle":[44,44,44,44,44,44,44,44,44,33,33,33,33,33,33,33,33,39,39,39,39,39,39,39,39,39,39,39,40,40,40,40,40,40,40,40,48,48,48,48,48,48,48,48,48,53,53,53,53,53,53,53,53,53,53,37,37,37,37,37,37,37,37,41,41,41,41,41,41,41,41,38,38,38,38,38,38,38,38,44,44,44,44,44,44,44,44,44,44,55,55,55,55,55,55,55,55,55,35,35,35,35,35,35,35,35,35,35,57,57,57,57,57,57,57,57,57,33,33,33,33,33,33,33,33,51,51,51,51,51,51,51,51,51,33,33,33,33,33,33,33,33,33,33,33,95,95,95,46,46,46,46,46,46,46,46,46,37,37,37,37,37,37,37,37,76,76,47,47,47,47,47,47,47,47,39,39,39,39,39,39,39,39,39,39,39,54,54,54,54,54,54,54,54,54,54,54,54,100,100],"candle":[91,91,91,91,91,73,73,73,82,82,97,97,97,97,45,45,45,45,45,45,98,98,98,98,98,98,98,98,82,82,82,82,82,92,92,92,92,72,72,72,72,72,83,83,83,97,97,97,97,91,91,91,91,92,92,92,92,92,97,97,97,97,44,44,44,44,44,44,44,87,87,87,85,85,85,85,85,75,75,75,75,73,73,73,73,73,73,73,73,97,97,97,97,97,86,86,86,86,86,86,87,87,87,87,87,87,87,87,97,97,97,97,88,88,88,88,88,96,96,95,95,95,92,92,92,75,75,75,75,75,80,80,80,80,80,80,95,95,95,95,84,84,84,84,61,61,61,61,61,61,98,98,98,98,61,61,61,61,77,77,77,77,77,77,84,84,84,84,76,76,76,76,76,82,82,82,82,82,82,81,81,81,81,89,89,89,89,82,82,82,88,88,88,88,92,92,92,92,92,82],"strobe":[100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100,100,5,5,100,100,100,5,5,100,100,5,5,5,100],"alarm":[100,100,100,5,5,5,100,100,100,5,5,5,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,5,5,5,100,100,100,5,5,5,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,5,5,5,100,100,100,5,5,5,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,5,5,5,100,100,100,5,5,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,5,5,5,100,100,100,5,5,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],"sawtooth":[5,5,5,5,7,11,11,14,14,18,22,22,25,25,29,33,33,37,37,40,44,44,48,48,51,55,55,59,62,62,66,66,70,74,74,77,77,81,85,85,88,88,92,96,96,100,100,5,5,5,5,5,7,7,11,14,14,18,22,22,25,25,29,33,33,37,37,40,44,44,48,48,51,55,55,59,59,62,66,66,70,74,74,77,77,81,85,85,88,88,92,96,96,100,100,5,5,5,5,5,7,7,11,14,14,18,18,22,25,25,29,33,33,37,37,40,44,44,48,48,51,55,55,59,59,62,66,66,70,70,74,77,77,81,81,85,88,88,92,96,96,100,100,5,5,5,5,5,7,7,11,14,14,18,18,22,25,25,29,29,33,37,37,40,40,44,48,48,51,55,55,59,59,62,66,66,70,70,74,77,77,81,81,85,88,88,92,92,96,100,100,5,5,5,5,5,7,7,11,14],"ramp":[5,5,5,5,5,6,6,6,9,9,12,12,12,15,15,18,18,21,21,21,24,24,27,27,27,30,30,33,33,36,36,36,39,39,42,42,42,45,45,48,48,51,51,51,54,54,57,57,57,60,60,63,63,66,66,66,69,69,72,72,72,75,75,78,78,78,81,81,84,84,87,87,87,90,90,93,93,93,96,96,100,100,100,100,90,90,81,81,81,72,72,63,63,54,54,45,45,36,36,27,27,18,18,9,9,5,5,5,5,5,5,5,6,6,9,9,9,12,12,15,15,18,18,18,21,21,24,24,24,27,27,30,30,33,33,33,36,36,39,39,39,42,42,45,45,48,48,48,51,51,54,54,54,57,57,60,60,63,63,63,66,66,69,69,69,72,72,75,75,75,78,78,81,81,84,84,84,87,87,90,90,90,93,93,96,96,100,100,100,100,100,90,90,81,81,72,72,63,63,54],"reactive":[100,97,93,90,87,83,80,77,73,70,67,63,60,57,53,50,47,43,40,37,33,30,27,23,20,17,14,10,7,5,5,5,5,100,97,93,90,87,83,80,77,73,70,67,63,60,57,53,50,47,43,40,37,33,30,27,23,20,17,14,10,7,5,5,5,5,100,97,93,90,87,83,80,77,73,70,67,63,60,57,53,50,47,43,40,37,33,30,27,23,20,17,14,10,7,5,5,5,5,100,97,93,90,87,83,80,77,73,70,67,63,60,57,53,50,47,43,40,37,33,30,27,23,20,17,14,10,7,5,5,5,5,100,97,93,90,87,83,80,77,73,70,67,63,60,57,53,50,47,43,40,37,33,30,27,23,20,17,14,10,7,5,5,5,5,100,97,93,90,87,83,80,77,73,70,67,63,60,57,53,50,47,43,40,37,33,30,27,23,20,17,14,10,7,5,5,5,5,100,97],"audio":[76,73,69,65,60,56,51,46,41,37,32,28,25,21,19,16,14,13,11,10,9,9,8,8,8,59,57,55,53,51,48,46,43,40,37,34,30,27,24,22,19,17,15,13,12,10,10,9,8,8,53,48,44,42,40,38,37,35,34,32,31,29,27,25,23,21,19,17,15,14,12,11,10,9,8,59,50,43,38,34,32,30,28,27,26,25,24,23,22,21,20,19,17,16,15,13,12,11,10,9,76,63,53,44,38,32,28,26,23,22,21,20,19,19,18,17,17,16,15,14,14,13,12,11,10,93,79,67,57,48,40,34,29,25,22,19,18,16,16,15,15,14,14,13,13,12,12,11,11,10,100,89,78,68,58,50,42,36,30,26,22,19,17,15,14,13,12,12,11,11,11,11,10,10,10,93,86,79,71,64,56,50,43,37,32,27,24,20,17,15,14,12,11,10,10,10,9,9,9,9],"morse":[100,100,100,100,100,100,100,5,5,5,5,5,5,5,100,100,100,100,100,100,5,5,5,5,5,5,5,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,100,100,100,100,100,100,100,5,5,5,5,5,5,100,100,100,100,100,100,100,5,5,5,5,5,5,5,100,100,100,100,100,100,5,5,5,5,5,5,5]};
+const INFO = {
+  solid: "Steady light, held by the keyboard itself.",
+  breathe: "Slow, calm rise and fall.",
+  pulse: "Smooth swell in, smooth fade out.",
+  throb: "Rounded, rolling surges.",
+  heartbeat: "Lub-dub… lub-dub.",
+  blink: "Clean on, clean off.",
+  flicker: "A faulty-neon stutter.",
+  twinkle: "Random little glints.",
+  candle: "Warm, restless flame.",
+  strobe: "Fast flashes for the party.",
+  alarm: "Urgent double-flash.",
+  sawtooth: "Ramps up, then snaps down.",
+  ramp: "Long, slow climb.",
+  reactive: "Flares on every keypress.",
+  audio: "Follows the music you're playing.",
+  morse: "Spells your text in light."
+};
+const NS = "http://www.w3.org/2000/svg";
+function trace(svg, vals, w, h, pad, opts) {
+  opts = opts || {};
+  const n = vals.length, xs = i => (i / (n - 1)) * w, ys = v => h - pad - (v / 100) * (h - 2 * pad);
+  let d = ""; vals.forEach((v, i) => { d += (i ? "L" : "M") + xs(i).toFixed(1) + " " + ys(v).toFixed(1); });
+  const id = "g" + Math.random().toString(36).slice(2);
+  svg.innerHTML += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f8dff" stop-opacity="${opts.fill || .55}"/><stop offset="1" stop-color="#2f8dff" stop-opacity="0"/></linearGradient>
+      <filter id="${id}b"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+    <path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#${id})"/>
+    <path d="${d}" fill="none" stroke="#2f8dff" stroke-width="4" opacity=".7" filter="url(#${id}b)" vector-effect="non-scaling-stroke"/>
+    <path d="${d}" fill="none" stroke="#bfeaff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+}
+// effect cards
+const fx = document.getElementById("fx");
+Object.keys(INFO).forEach(name => {
+  const c = document.createElement("div"); c.className = "fxc";
+  const hw = name === "solid";
+  c.innerHTML = `<div class="h"><span class="n">${name}</span><span class="tag ${hw ? "hw" : "sw"}">${hw ? "HW" : "SW"}</span></div>
+    <svg viewBox="0 0 240 52" preserveAspectRatio="none"></svg><p>${INFO[name]}</p>`;
+  fx.appendChild(c);
+  trace(c.querySelector("svg"), W[name], 240, 52, 5);
+});
+// hero scope + sound cards
+trace(document.getElementById("scope"), W.audio, 300, 70, 4);
+trace(document.getElementById("v-audio"), W.audio.concat(W.audio).filter((_, i) => i % 2 === 0), 300, 92, 8);
+trace(document.getElementById("v-react"), W.reactive, 300, 92, 8);
+(function () {           // auto music: breathe → audio → (10 s quiet) → breathe
+  const b = W.breathe, a = W.audio, v = [];
+  for (let i = 0; i < 60; i++) v.push(b[i * 2 % b.length]);
+  for (let i = 0; i < 120; i++) v.push(a[i % a.length]);
+  for (let i = 0; i < 60; i++) v.push(b[(i * 2 + 40) % b.length]);
+  const s = document.getElementById("v-auto");
+  trace(s, v, 300, 92, 8);
+  s.innerHTML += `<line x1="75" y1="0" x2="75" y2="92" stroke="#5ee6a8" stroke-dasharray="3 3"/>
+    <line x1="225" y1="0" x2="225" y2="92" stroke="#ffb347" stroke-dasharray="3 3"/>
+    <text x="79" y="13" fill="#5ee6a8" font-size="10" font-family="Noto Sans">music starts</text>
+    <text x="229" y="13" fill="#ffb347" font-size="10" font-family="Noto Sans">10 s quiet</text>`;
+})();
+// keyboard art: glow follows a slow wave across the board
+(function () {
+  const rows = [
+    [["Esc",1],0.6,["F1",1],["F2",1],["F3",1],["F4",1],0.4,["F5",1],["F6",1],["F7",1],["F8",1],0.4,["F9",1],["F10",1],["F11",1],["F12",1]],
+    [["`",1],["1",1],["2",1],["3",1],["4",1],["5",1],["6",1],["7",1],["8",1],["9",1],["0",1],["-",1],["=",1],["⌫",2]],
+    [["Tab",1.5],["Q",1],["W",1],["E",1],["R",1],["T",1],["Y",1],["U",1],["I",1],["O",1],["P",1],["[",1],["]",1],["\\",1.5]],
+    [["Caps",1.75],["A",1],["S",1],["D",1],["F",1],["G",1],["H",1],["J",1],["K",1],["L",1],[";",1],["'",1],["Enter",2.25]],
+    [["Shift",2.25],["Z",1],["X",1],["C",1],["V",1],["B",1],["N",1],["M",1],[",",1],[".",1],["/",1],["Shift",2.75]],
+    [["Ctrl",1.25],["",1.25],["Alt",1.25],["",6.25],["Alt",1.25],["Fn",1.25],["",1.25],["Ctrl",1.25]]
+  ];
+  const kb = document.getElementById("kbd"), U = 37.6;
+  rows.forEach((r, ri) => {
+    const row = document.createElement("div"); row.className = "krow"; if (ri === 0) row.style.marginBottom = "11px";
+    let x = 0;
+    r.forEach(k => {
+      const el = document.createElement("div");
+      if (typeof k === "number") { el.style.width = (k * U) + "px"; x += k; row.appendChild(el); return; }
+      const [lab, w] = k; el.className = "k"; el.style.width = (w * U - 5) + "px";
+      const cx = x + w / 2; x += w;
+      const g = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(cx / 2.6 - ri * 0.55 + 1.2), 1.6);
+      el.style.setProperty("--g", g.toFixed(2));
+      el.innerHTML = `<span>${lab}</span>`;
+      row.appendChild(el);
+    });
+    kb.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>
